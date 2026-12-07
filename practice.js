@@ -5,9 +5,15 @@
 (function(){
 // sync.js 가 S.pr 을 통째로 바꿀 수 있어서 PR 은 늘 지금의 S.pr 을 가리키게(Proxy)
 const PR_DEF={met:{bpm:60,beats:4,sub:1},warm:{bpm:60,ltNotes:[67,64,60,62,61],ltLen:8,ltListen:true,lsPat:'0',lsReps:10,lsBeats:2,lsDown:false,click:true},jam:{mode:'level',level:1,bpm:66,key:0,feel:'straight',auto:true,click:false,max:1,rounds:0,ear:{n:3,kind:'echo',backing:true,peek:false,hist:[]},trade:{len:4,form:'vamp'}}};
-function prNorm(){const p=S.pr=S.pr&&typeof S.pr==='object'?S.pr:{};if(!p.log||typeof p.log!=='object')p.log={};for(const k in PR_DEF){p[k]=Object.assign(JSON.parse(JSON.stringify(PR_DEF[k])),p[k]||{})}if(p.jam){for(const s of ['ear','trade'])p.jam[s]=Object.assign(JSON.parse(JSON.stringify(PR_DEF.jam[s])),p.jam[s]||{})}p._ok=true;return p}
+const NORMED=new WeakSet();
+function prNorm(){const p=S.pr=S.pr&&typeof S.pr==='object'?S.pr:{};if(!p.log||typeof p.log!=='object')p.log={};
+  for(const k in PR_DEF){p[k]=Object.assign(JSON.parse(JSON.stringify(PR_DEF[k])),p[k]||{})}
+  for(const s of ['ear','trade'])p.jam[s]=Object.assign(JSON.parse(JSON.stringify(PR_DEF.jam[s])),p.jam[s]||{});
+  delete p._ok;NORMED.add(p);return p}
 prNorm();
-const PR=new Proxy({},{get:(_,k)=>(S.pr&&S.pr._ok?S.pr:prNorm())[k],set:(_,k,v)=>{(S.pr&&S.pr._ok?S.pr:prNorm())[k]=v;return true}});
+// sync.js 가 S.pr 을 새 객체로 바꾸면(옛 기기 데이터라 새 설정 키가 없을 수 있음) 처음 읽을 때 다시 채움
+const curPR=()=>(S.pr&&NORMED.has(S.pr))?S.pr:prNorm();
+const PR=new Proxy({},{get:(_,k)=>curPR()[k],set:(_,k,v)=>{curPR()[k]=v;return true}});
 const DAY=d=>{const k=d||today();return PR.log[k]||(PR.log[k]={warm:[],jam:[],play:[],note:'',lip:null})};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
@@ -485,7 +491,7 @@ window.renderHome=function(){
   home.querySelectorAll('.bookcard').forEach(c=>c.classList.toggle('hide',ext));
   for(const k in EXT)$(EXT[k]).classList.toggle('hide',k!==t);
   if(t!=='warm'&&WR)warmStop();if(t!=='jam'&&JR)jamStop();
-  if(t==='warm')renderWarm();else if(t==='jam')renderJam();else if(t==='log')renderLog();
+  try{if(t==='warm')renderWarm();else if(t==='jam')renderJam();else if(t==='log')renderLog()}catch(e){console.error(e);const pn=$(EXT[t]);if(pn)pn.innerHTML='<div class="card"><p>화면을 그리다 문제가 났어요. 새로고침해 주세요.</p></div>'}
 };
 // 헤더 메트로놈 버튼
 $('#metBtn').onclick=()=>{if($('#metSheet'))metSheet(false);else metSheet(true)};
