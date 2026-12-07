@@ -1,0 +1,69 @@
+/* 2026-12-07 워밍업 · 잼 · 기록 탭, 어디서나 메트로놈 (practice.js) */
+.tabs{top:var(--hdrH,52px)!important}
+.tabs button{padding:11px 2px;font-size:14px;min-width:0}
+.chip.on .mute{color:#d7ebe3}
+.pane .card h2{display:flex;align-items:center;gap:8px}
+.pane .big3{width:100%;padding:14px;font-size:17px;border-radius:14px}
+.pane .hint{font-size:13px;color:var(--mute);margin:4px 0 8px}
+.pane .opts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.pane .stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:#fff}
+.pane .stepper button,#metSheet .stepper button{border:0;background:transparent;font-size:20px;padding:6px 14px}
+.pane .stepper b,#metSheet .stepper b{min-width:44px;text-align:center}
+.stage2{background:#fff;border:2px solid var(--acc);border-radius:14px;padding:12px;margin-bottom:10px}
+.stage2 .now{font-size:30px;font-weight:700;text-align:center;line-height:1.2}
+.stage2 .sub{text-align:center;color:var(--mute);font-size:14px;min-height:20px}
+.beats{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.beats i{width:14px;height:14px;border-radius:50%;background:#e4e2db;display:block}
+.beats i.on{background:var(--acc)}
+.beats i.on.acc{background:#f59e0b}
+.meter{position:relative;height:34px;background:#f1f0eb;border-radius:10px;margin:10px 0 4px;overflow:hidden}
+.meter .zone{position:absolute;top:0;bottom:0;left:35%;width:30%;background:#c8ecd5}
+.meter .mid{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#16a34a}
+.meter .needle{position:absolute;top:3px;bottom:3px;width:6px;margin-left:-3px;border-radius:3px;background:#1d1d1b;left:50%;transition:left .05s}
+.meter .needle.ok{background:#16a34a}.meter .needle.hi{background:#dc2626}.meter .needle.lo{background:#2563eb}
+.meterlab{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.chipsN{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.chipsN span{border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff;font-weight:600;text-align:center;min-width:52px}
+.chipsN span small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.chipsN span.hit{background:var(--acc);color:#fff;border-color:var(--acc)}
+.chipsN span.hit small{color:#e8f2ee}
+.turn{text-align:center;font-weight:700;font-size:18px;border-radius:12px;padding:8px;margin:4px 0}
+.turn.app{background:#f3e7c9;color:#5b4200}
+.turn.me{background:var(--acc);color:#fff}
+.turn.both{background:var(--acc2);color:var(--acc)}
+.res{border-top:1px dashed var(--line);padding:6px 0;font-size:14px}
+.res:first-child{border-top:0}
+.good{color:#16a34a;font-weight:600}.bad{color:#dc2626;font-weight:600}
+.lvl{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.lvl:first-child{border-top:0}
+.lvl .n{min-width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ecebe5;font-weight:700;font-size:14px}
+.lvl.on .n{background:var(--acc);color:#fff}
+.lvl.done .n{background:#c8ecd5}
+.lvl .t{flex:1;min-width:0}
+.lvl .t b{display:block}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d1d1b;color:#fff;border-radius:12px;padding:10px 14px;font-size:14px;z-index:30;display:flex;gap:12px;align-items:center;max-width:92vw}
+.toast button{background:transparent;color:#facc15;border:0;padding:4px;font-weight:700}
+/* 헤더 메트로놈 */
+#metBtn{padding:6px 10px;border-radius:999px;font-size:14px;white-space:nowrap}
+#metBtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#metSheet{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.12);padding:12px 14px max(14px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0;max-width:640px;margin:0 auto}
+#metSheet .row{margin:6px 0}
+#metSheet .stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;background:#fff}
+#metSheet .bigbpm{font-size:34px;font-weight:700;min-width:70px;text-align:center}
+#metSheet .flash{width:18px;height:18px;border-radius:50%;background:#e4e2db}
+#metSheet .flash.on{background:var(--acc)}#metSheet .flash.on.acc{background:#f59e0b}
+/* 기록 */
+textarea.diary{width:100%;min-height:120px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;resize:vertical}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin:6px 0}
+.cal span{height:22px;border-radius:4px;background:#ecebe5;font-size:10px;color:#6b6a65;display:flex;align-items:center;justify-content:center}
+.cal span.l1{background:#c8ecd5}.cal span.l2{background:#7fcf9f}.cal span.l3{background:#1f6f5c;color:#fff}
+.cal span.today{outline:2px solid #f59e0b}
+.prow{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.prow:first-child{border-top:0}
+.prow .t{flex:1;min-width:0}
+.bar{height:8px;background:#ecebe5;border-radius:4px;overflow:hidden;flex:0 0 80px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.checks{display:flex;gap:6px;flex-wrap:wrap}
+.checks span{border-radius:999px;padding:4px 10px;font-size:13px;background:#ecebe5;color:var(--mute)}
+.checks span.ok{background:var(--acc2);color:var(--acc);font-weight:600}
+.cal b{font-size:11px;color:var(--mute);text-align:center;font-weight:400}

@@ -143,13 +143,14 @@ body.busy #zoomBox{display:none}
   body.busy header{display:none}
 }
 </style>
+<link rel="stylesheet" href="practice.css?v=1207d">
 </head>
 <body>
-<header><button id="backBtn" class="hide">←</button><h1 id="hdr">에튀드 플레이 · 트럼펫</h1><span class="mute" id="streak"></span><button class="ghost hide" id="setBtn">설정</button></header>
+<header><button id="backBtn" class="hide">←</button><h1 id="hdr">에튀드 플레이 · 트럼펫</h1><span class="mute" id="streak"></span><button id="metBtn">♩ 메트로놈</button><button class="ghost hide" id="setBtn">설정</button></header>
 <main>
 <!-- HOME -->
 <section id="home">
-  <div class="tabs" id="homeTabs"><button data-tab="book">교재 연습</button><button data-tab="song">곡 연습</button></div>
+  <div class="tabs" id="homeTabs"><button data-tab="warm">워밍업</button><button data-tab="book">교재</button><button data-tab="jam">잼</button><button data-tab="song">곡</button><button data-tab="log">기록</button></div>
   <div class="card">
     <h2 id="planTitle">오늘</h2>
     <ol class="plan" id="plan"></ol>
@@ -204,7 +205,7 @@ body.busy #zoomBox{display:none}
   </div>
   <div class="card hide" id="result"></div>
   <div id="dock">
-    <div class="drow"><span class="rng" id="rangeTxt"></span><button class="chip hide" id="rangeAll">전체로</button><button class="chip" id="oLoop">반복</button><button class="chip" id="oAuto" title="채점이 끝날 때마다: 90% 이상이면 +4, 70% 밑이면 −2">템포 자동</button></div>
+    <div class="drow"><span class="rng" id="rangeTxt"></span><button class="chip hide" id="rangeAll">전체로</button><button class="chip" id="oClick2">메트로놈</button><button class="chip" id="oLoop">반복</button><button class="chip" id="oAuto" title="채점이 끝날 때마다: 90% 이상이면 +4, 70% 밑이면 −2">템포 자동</button></div>
     <div class="drow">
       <div class="tempo"><button id="tm" aria-label="느리게">−</button><b id="bpmTxt">60</b><button id="tp" aria-label="빠르게">+</button></div>
       <button id="retryBtn" class="big2">↺ 다시</button>
@@ -225,7 +226,7 @@ const S=Object.assign({songs:{},order:[],cur:null,lesson:null,days:{},calib:0.08
 delete S.opts?.mouth;
 S.opts=Object.assign({fing:'auto',fade:false,click:true,guide:false,view:'sheet',zoom:0,pk:true,loop:false,flow:'rlp'},S.opts);
 (function migrate(){const o=JSON.parse(localStorage.getItem('ep.v1')||'null');if(o&&!S.migrated){S.calib=o.calib??S.calib;S.calibDone=!!o.calibDone;S.days=Object.assign({},o.days||{},S.days);S.migrated=true}})();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){console.error(e)}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){console.error(e)}window.__epSaved?.()};
 const $=s=>document.querySelector(s);
 const today=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const qs=new URLSearchParams(location.search);
@@ -1230,5 +1231,7 @@ window.__ep={S,parseXML,addPieces,loadSong,openSong,go:m=>{mode=m;renderModes();
 
 (async()=>{await ensureBuiltin();save();showPage('home');requestAnimationFrame(loop)})();
 </script>
+<script src="practice.js?v=1207d"></script>
+<script src="sync.js"></script>
 </body>
 </html>
