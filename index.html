@@ -88,6 +88,10 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px}
 .lessons button{min-width:40px;padding:4px 0;font-size:13px;border-radius:8px}
 .lessons button.done{background:#e8f2ee}
 .lessons button.on{background:var(--acc);color:#fff}
+/* 2026-12-07 홈 탭: 교재 연습 / 곡 연습 (잼 연습 탭은 같은 줄에 data-tab 버튼으로 얹음) */
+.tabs{display:flex;gap:6px;margin:0 0 10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0}
+.tabs button{flex:1;padding:11px 6px;font-size:15px;border-radius:12px;font-weight:600}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 
 /* 2026-11-27 모바일 연습 정리: 악보가 남는 화면 전부를 쓰고, 조작은 아래(엄지 쪽)에 */
 button{touch-action:manipulation}
@@ -145,8 +149,9 @@ body.busy #zoomBox{display:none}
 <main>
 <!-- HOME -->
 <section id="home">
+  <div class="tabs" id="homeTabs"><button data-tab="book">교재 연습</button><button data-tab="song">곡 연습</button></div>
   <div class="card">
-    <h2>오늘</h2>
+    <h2 id="planTitle">오늘</h2>
     <ol class="plan" id="plan"></ol>
   </div>
   <div class="card">
@@ -973,7 +978,7 @@ async function go(){
       }
     }else if(mode==='mix'){
       const lessonNow=sg.meta.lesson;
-      const ids=S.order.filter(id=>{const m=S.songs[id];return lessonNow==null?true:(m.lesson!=null&&m.lesson<=lessonNow&&m.lesson>=lessonNow-3)});
+      const ids=S.order.filter(id=>{const m=S.songs[id];return lessonNow==null?isSongPiece(id):(m.lesson!=null&&m.lesson<=lessonNow&&m.lesson>=lessonNow-3)});
       const pool=[];
       for(const id of ids){try{const s2=await loadSong(id);chunks(0,s2.pm.length-1,chunkSize(s2)).forEach(c=>pool.push([s2,...c]))}catch(e){}}
       for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
@@ -1096,8 +1101,11 @@ function showPage(p,calib){
 function applyView(){const lane=S.opts.view==='lane';$('#sheet').classList.toggle('hide',lane);$('#cv').classList.toggle('hide',!lane);if(lane)setTimeout(resizeCv,0)}
 function ago(ts){if(!ts)return '아직 안 함';const d=Math.floor((Date.now()-ts)/86400000);return d===0?'오늘':d+'일 전'}
 function streak(){let n=0;const d=new Date();for(let g=0;g<400;g++){const k=today(d);if(S.days[k]&&S.days[k].sec>60){n++;d.setDate(d.getDate()-1)}else{if(n===0&&k===today()){d.setDate(d.getDate()-1);continue}break}}return n}
+function isSongPiece(id){const s=S.songs[id];return !!s&&id!=='builtin:scale'&&(id.startsWith('song:')||s.lesson==null)}
+function homeTab(){return S.tab==='song'?'song':'book'}
+function tabIds(){return homeTab()==='song'?S.order.filter(isSongPiece):S.order.filter(id=>!isSongPiece(id))}
 function lessonsList(){return [...new Set(S.order.map(id=>S.songs[id].lesson).filter(x=>x!=null))].sort((a,b)=>a-b)}
-function curLesson(){if(S.lesson==='none')return 'none';const ls=lessonsList();if(!ls.length)return null;if(S.lesson==null||!ls.includes(S.lesson))S.lesson=ls.includes(11)?11:ls[0];return S.lesson}
+function curLesson(){if(homeTab()==='song')return 'song';if(S.lesson==='none')S.lesson=null;const ls=lessonsList();if(!ls.length)return null;if(S.lesson==null||!ls.includes(S.lesson))S.lesson=ls.includes(11)?11:ls[0];return S.lesson}
 
 /* ----- 곡 검색 (2026-11-25) ----- */
 const KO_ALIAS={'에튀드':'etude','연습곡':'etude','스케일':'scale','음계':'scale','테크닉':'technical','기술':'technical','자장가':'lullaby','브람스':'brahms','다장조':'key of c','사장조':'key of g','바장조':'key of f','라장조':'key of d','내림나장조':'key of bb','가장조':'key of a','마장조':'key of e','도':'key of c','솔':'key of g','파':'key of f','레':'key of d','미':'key of e','라':'key of a','시':'key of b','조':'key','변주':'variation','듀엣':'duet','왈츠':'waltz','행진곡':'march'};
@@ -1116,13 +1124,18 @@ function renderHome(){
   $('#streak').textContent=`오늘 ${Math.round((td?.sec||0)/60)}분 · 연속 ${streak()}일`;
   const L=curLesson();
   const q=QRY.trim();
-  const ids=q?S.order.filter(id=>songMatches(S.songs[id],q)):S.order.filter(id=>L==null?true:L==='none'?S.songs[id].lesson==null:S.songs[id].lesson===L);
-  $('#lessonTitle').textContent=q?`검색 결과 ${ids.length}곡`:L==null?'내 악보':L==='none'?'기타 악보':`Lesson ${L}`;
-  $('#lPrev').classList.toggle('hide',!!q||L==null||L==='none');$('#lNext').classList.toggle('hide',!!q||L==null||L==='none');
+  const song=L==='song',pool=tabIds();
+  $('#homeTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===homeTab()));
+  $('#planTitle').textContent=song?'오늘 · 곡 연습':'오늘 · 교재 연습';
+  $('#q').placeholder=song?'곡 검색: 제목 (예: 왈츠, fly)':'곡 검색: 제목·레슨 번호·조 (예: 11 에튀드, 자장가, G)';
+  const ids=q?pool.filter(id=>songMatches(S.songs[id],q)):pool.filter(id=>song||L==null?true:S.songs[id].lesson===L);
+  $('#lessonTitle').textContent=q?`검색 결과 ${ids.length}곡`:song?`곡 연습 · ${ids.length}곡`:L==null?'내 악보':`Lesson ${L}`;
+  $('#lPrev').classList.toggle('hide',!!q||L==null||song);$('#lNext').classList.toggle('hide',!!q||L==null||song);
+  $('#lessons').closest('details').classList.toggle('hide',song);
   $('#songs').innerHTML=ids.map(id=>{const s=S.songs[id];
-    return `<div class="song ${id===S.cur?'sel':''}"><div class="t"><b>${q&&s.lesson!=null?`<span class="mute">L${s.lesson}</span> `:''}${s.title.replace(/^Lesson \d+ · /,'')}</b><span class="mute">템포 ${s.bpm} · 깨끗하게 된 최고 ${s.best||'-'} · ${ago(s.last)}${s.page?` · 교재 PDF ${s.page}쪽`:''}${s.conf&&s.conf!=='high'?' · <span class="tag" title="옮겨 적을 때 애매한 곳이 있었어요. 이상하면 알려 주세요">확인 필요</span>':''}</span></div><button data-open="${id}" class="pri">열기</button></div>`}).join('')||(q?'<p class="mute">맞는 곡이 없어요.</p>':'<p class="mute">악보가 없어요. 아래에서 가져와 주세요.</p>');
+    return `<div class="song ${id===S.cur?'sel':''}"><div class="t"><b>${q&&s.lesson!=null?`<span class="mute">L${s.lesson}</span> `:''}${s.title.replace(/^Lesson \d+ · /,'')}</b><span class="mute">템포 ${s.bpm} · 깨끗하게 된 최고 ${s.best||'-'} · ${ago(s.last)}${s.page?` · 교재 PDF ${s.page}쪽`:''}${s.conf&&s.conf!=='high'?' · <span class="tag" title="옮겨 적을 때 애매한 곳이 있었어요. 이상하면 알려 주세요">확인 필요</span>':''}</span></div><button data-open="${id}" class="pri">열기</button></div>`}).join('')||(q?'<p class="mute">맞는 곡이 없어요.</p>':song?'<p class="mute">아직 곡이 없어요. 아래 "악보 파일 가져오기" → iCloud Drive → 트럼펫 에튀드 → 곡_모음.json 을 골라 주세요.</p>':'<p class="mute">악보가 없어요. 아래에서 가져와 주세요.</p>');
   const ls=lessonsList();
-  $('#lessons').innerHTML=ls.map(l=>{const any=S.order.some(id=>S.songs[id].lesson===l&&S.songs[id].best);return `<button class="${l===L?'on':''} ${any?'done':''}" data-l="${l}">${l}</button>`}).join('')+(S.order.some(id=>S.songs[id].lesson==null)?`<button data-l="none">기타</button>`:'');
+  $('#lessons').innerHTML=ls.map(l=>{const any=S.order.some(id=>S.songs[id].lesson===l&&S.songs[id].best);return `<button class="${l===L?'on':''} ${any?'done':''}" data-l="${l}">${l}</button>`}).join('');
   $('#calTxt').textContent=S.calibDone?`지금 보정값 ${Math.round(S.calib*1000)}ms`:'아직 안 함 (기본 80ms). 처음 한 번 해 주세요.';
   if(!q)renderPlan(ids);
 }
@@ -1185,7 +1198,8 @@ $('#backBtn').onclick=()=>{STOP=true;stepPanel('');showPage('home')};
 $('#calBtn').onclick=()=>calibrate();
 $('#lPrev').onclick=()=>{const ls=lessonsList(),i=ls.indexOf(curLesson());if(i>0){S.lesson=ls[i-1];save();renderHome()}};
 $('#lNext').onclick=()=>{const ls=lessonsList(),i=ls.indexOf(curLesson());if(i<ls.length-1){S.lesson=ls[i+1];save();renderHome()}};
-$('#lessons').onclick=e=>{const l=e.target.dataset.l;if(!l)return;S.lesson=l==='none'?'none':+l;save();renderHome()};
+$('#lessons').onclick=e=>{const l=e.target.dataset.l;if(!l)return;S.lesson=+l;save();renderHome()};
+$('#homeTabs').onclick=e=>{const t=e.target.dataset.tab;if(!t||t===S.tab)return;S.tab=t;QRY='';$('#q').value='';save();renderHome()};
 $('#fileBtn').onclick=e=>{e.preventDefault();$('#file').click()};
 $('#file').onchange=async e=>{
   const msgs=[];const list=[];
@@ -1201,7 +1215,7 @@ $('#file').onchange=async e=>{
       list.push({id,title:p.title,lesson:+p.misc.lesson||null,ord:0,xml:txt});msgs.push(`✓ ${p.title}`);
     }catch(err){msgs.push(`✗ ${f.name}: ${err.message}`)}
   }
-  if(list.length){const n=await addPieces(list);msgs.push(`새로 ${n}곡, 갱신 ${list.length-n}곡`);if(S.songs['builtin:scale']&&S.order.length>1){S.order=S.order.filter(x=>x!=='builtin:scale');delete S.songs['builtin:scale']}
+  if(list.length){const n=await addPieces(list);if(list.every(x=>x.id.startsWith('song:')||x.lesson==null))S.tab='song';else if(list.every(x=>x.lesson!=null))S.tab='book';msgs.push(`새로 ${n}곡, 갱신 ${list.length-n}곡`);if(S.songs['builtin:scale']&&S.order.length>1){S.order=S.order.filter(x=>x!=='builtin:scale');delete S.songs['builtin:scale']}
     save()}
   renderHome();alert(msgs.slice(0,12).join('\n'));e.target.value='';
 };
