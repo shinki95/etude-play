@@ -497,7 +497,7 @@ window.renderHome=function(){
 $('#metBtn').onclick=()=>{if($('#metSheet'))metSheet(false);else metSheet(true)};
 // 악보 연습 화면 아래 바의 메트로놈 칩 = 설정의 '메트로놈'과 같은 값
 const _renderOpts=window.renderOpts;
-window.renderOpts=function(){_renderOpts();const c=$('#oClick2');if(c){c.classList.toggle('on',!!S.opts.click);c.textContent=S.opts.click?'메트로놈 켬':'메트로놈 끔'}};
+window.renderOpts=function(){_renderOpts();const c=$('#oClick2');if(c){c.classList.toggle('on',!!S.opts.click);c.textContent=S.opts.click?(innerWidth<=420?'메트로놈':'메트로놈 켬'):'메트로놈 끔'}};
 const c2=$('#oClick2');if(c2)c2.onclick=()=>{S.opts.click=!S.opts.click;save();window.renderOpts()};
 // 곡을 열면 워밍업·잼은 멈춤
 const _showPage=window.showPage;

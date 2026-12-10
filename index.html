@@ -124,7 +124,8 @@ body.busy #zoomBox{display:none}
 #dock .drow:last-of-type button.big{flex:1;min-width:0;max-width:200px}
 #dock .drow:last-of-type button{white-space:nowrap}
 .tempo{flex:none}
-@media (max-width:420px){#livebar #tune{font-size:17px}#tune .sub{font-size:12px}.tempo button{padding:6px 11px}.tempo::after{content:none}.tempo b::before{content:'♩';font-weight:400;color:var(--mute);margin-right:1px}}
+#rPrev,#rNext{padding-left:10px;padding-right:10px}
+@media (max-width:420px){#dock .drow:first-child{gap:5px}#dock .drow:first-child .chip{padding-left:8px;padding-right:8px;font-size:13px}#livebar #tune{font-size:17px}#tune .sub{font-size:12px}.tempo button{padding:6px 11px}.tempo::after{content:none}.tempo b::before{content:'♩';font-weight:400;color:var(--mute);margin-right:1px}}
 /* 가로 화면(폰을 보면대에 눕혀 둘 때): 위아래를 얇게, 아래 바는 한 줄 */
 @media (orientation:landscape) and (max-height:520px){
   header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}
@@ -205,7 +206,7 @@ body.busy #zoomBox{display:none}
   </div>
   <div class="card hide" id="result"></div>
   <div id="dock">
-    <div class="drow"><span class="rng" id="rangeTxt"></span><button class="chip hide" id="rangeAll">전체로</button><button class="chip" id="oClick2">메트로놈</button><button class="chip" id="oLoop">반복</button><button class="chip" id="oAuto" title="채점이 끝날 때마다: 90% 이상이면 +4, 70% 밑이면 −2">템포 자동</button></div>
+    <div class="drow"><span class="rng" id="rangeTxt"></span><button class="chip hide" id="rPrev" aria-label="앞 구간">◀</button><button class="chip hide" id="rNext" aria-label="다음 구간">▶</button><button class="chip hide" id="rangeAll">전체</button><button class="chip" id="oClick2">메트로놈</button><button class="chip" id="oLoop">반복</button><button class="chip" id="oAuto" title="채점이 끝날 때마다: 90% 이상이면 +4, 70% 밑이면 −2">템포 자동</button></div>
     <div class="drow">
       <div class="tempo"><button id="tm" aria-label="느리게">−</button><b id="bpmTxt">60</b><button id="tp" aria-label="빠르게">+</button></div>
       <button id="retryBtn" class="big2">↺ 다시</button>
@@ -445,10 +446,37 @@ function runSegment(o){
       const shift=SELFTEST&&o.score?(+qs.get('shift')||0):0,drop=SELFTEST&&o.score?(+qs.get('drop')||0):0,late=SELFTEST&&o.score?(+qs.get('late')||0)/1000:0;
       for(const n of notes){if(drop&&Math.random()<drop)continue;tone(n.midi+shift,sg.trans,songStart+n.s+late,n.ds*0.88,o.guide?0.22:0.3,dests)}
     }
-    RUN=Object.assign({},o,{notes,startQ,endQ,spq,songStart,out,endTime:songStart+(endQ-startQ)*spq,frames:[],onsets:[],floorS:[],thr:0.008,lastOn:-9,candMidi:null,candN:0,stable:null,combo:0,maxCombo:0,resolve,cinBeats,beatSec,curIdx:-1});
+    RUN=Object.assign({},o,{notes,startQ,endQ,spq,beatQ,segs:[{s:0,q:startQ,spq}],songStart,out,endTime:songStart+(endQ-startQ)*spq,frames:[],onsets:[],floorS:[],thr:0.008,lastOn:-9,candMidi:null,candN:0,stable:null,combo:0,maxCombo:0,resolve,cinBeats,beatSec,curIdx:-1});
     live=null;showBig('');sheetReset(notes);$('#hud').classList.toggle('hide',!o.score);
   });
 }
+/* 연주 중 템포 바꾸기: 다음 박부터 새 템포로 이어서 (멈추지 않음) */
+function qAt(r,sec){const sg=r.segs;let g=sg[0];for(const x of sg)if(sec>=x.s)g=x;return g.q+(sec-g.s)/g.spq}
+function retime(bpm){
+  const r=RUN;if(!r||r.calib||!ctx)return;
+  const sg=r.sg,ms=sg.pm,nsp=spqOf(sg,bpm);if(Math.abs(nsp-r.spq)<1e-6)return;
+  const tS=ctx.currentTime+0.12;let sS=tS-r.songStart;
+  const old=r.out,oldSt=r._st;
+  try{old.gain.cancelScheduledValues(tS);old.gain.setValueAtTime(0,tS);setTimeout(()=>{try{old.disconnect()}catch(e){}},1500);if(oldSt){oldSt.gain.setValueAtTime(0,tS);setTimeout(()=>{try{oldSt.disconnect()}catch(e){}},1500)}}catch(e){}
+  const out=ctx.createGain();out.connect(ctx.destination);r.out=out;
+  let st=null;if(oldSt&&micAn){st=ctx.createGain();st.connect(micAn);r._st=st}
+  if(sS<0){
+    /* 아직 준비 박자: 준비 박자부터 새 템포로 */
+    const beatSec=r.beatQ*nsp;r.songStart=tS+r.cinBeats*beatSec;r.beatSec=beatSec;
+    for(let b=0;b<r.cinBeats;b++)click(tS+b*beatSec,b===0,out);
+    r.segs=[{s:0,q:r.startQ,spq:nsp}];sS=0;r.frames=[];r.onsets=[];r.lastOn=-9;
+  }else{
+    r.segs.push({s:sS,q:qAt(r,sS),spq:nsp});
+  }
+  const qS=qAt(r,sS),at=q=>sS+(q-qS)*nsp;
+  if(r.clicks){for(let i=r.from;i<=r.to;i++){const m=ms[i];for(let b=0;b<m.beats;b++){const q=m.t+b*4/m.bt;if(q>=qS-1e-6)click(r.songStart+at(q),b===0,out)}}}
+  for(const n of r.notes){if(n.t<qS-1e-6)continue;n.s=at(n.t);n.ds=n.d*nsp}
+  if(r.guide||st){const dests=[];if(r.guide)dests.push(out);if(st)dests.push(st);const shift=st?(+qs.get('shift')||0):0;
+    for(const n of r.notes){if(n.t<qS-1e-6)continue;tone(n.midi+shift,sg.trans,r.songStart+n.s,n.ds*0.88,r.guide?0.22:0.3,dests)}}
+  r.spq=nsp;r.endTime=r.songStart+at(r.endQ);
+  r.bpms=(r.bpms||[r.bpm]);r.bpms.push(bpm);r.bpm=bpm;
+}
+let RT=null;function retimeSoon(){clearTimeout(RT);RT=setTimeout(()=>{if(RUN&&SG&&RUN.sg===SG)retime(SG.meta.bpm)},180)}
 function finishRun(){
   const r=RUN;if(!r)return;RUN=null;
   try{r.out.gain.setTargetAtTime(0,ctx.currentTime,0.01);setTimeout(()=>r.out.disconnect(),300);if(r._st){r._st.gain.value=0;r._st.disconnect()}}catch(e){}
@@ -462,14 +490,14 @@ function finishRun(){
     for(const n of r.notes){cnt[n.j]=(cnt[n.j]||0)+1;sum+=W8[n.j];(bars[n.m]=bars[n.m]||[]).push(W8[n.j])}
     const acc=r.notes.length?sum/r.notes.length:0;
     const barAcc={};for(const k in bars)barAcc[k]=bars[k].reduce((a,b)=>a+b,0)/bars[k].length;
-    const dur=(r.endQ-r.startQ)*r.spq;
+    const dur=r.endTime-r.songStart;
     const correct=r.notes.filter(n=>W8[n.j]>=0.8).length;
     let streakMiss=0,maxMiss=0;for(const n of r.notes){if(n.j==='miss'){streakMiss++;maxMiss=Math.max(maxMiss,streakMiss)}else streakMiss=0}
     const offs=r.notes.filter(n=>n.off!=null).map(n=>n.off).sort((a,b)=>a-b);
-    res={partial:!!r.partial,acc,cnt,barAcc,bpm:r.bpm,label:r.label,sg:r.sg,from:r.from,to:r.to,maxCombo:r.maxCombo,cpm:correct/(dur/60),stopped:maxMiss>=4,medOff:offs.length?offs[offs.length>>1]:null,offs,n:r.notes.length,notes:r.notes};
+    res={partial:!!r.partial,acc,cnt,barAcc,bpm:r.bpms?r.bpms[0]+'→'+r.bpm:r.bpm,label:r.label,sg:r.sg,from:r.from,to:r.to,maxCombo:r.maxCombo,cpm:correct/(dur/60),stopped:maxMiss>=4,medOff:offs.length?offs[offs.length>>1]:null,offs,n:r.notes.length,notes:r.notes};
     if(!r.calib&&!r.partial)record(r,res);
   }
-  logTime((r.endQ-r.startQ)*r.spq+r.cinBeats*r.beatSec);
+  logTime(r.endTime-r.songStart+r.cinBeats*r.beatSec);
   window.__lastRes=res;window.__lastRun=r;
   r.resolve(res);
 }
@@ -478,7 +506,7 @@ function record(r,res){
   for(const k in res.barAcc){const src=sg.pm[k].src;const h=mt.bars[src]||(mt.bars[src]=[]);h.push(Math.round(res.barAcc[k]*100)/100);if(h.length>6)h.shift()}
   mt.last=Date.now();mt.runs=(mt.runs||0)+1;
   const full=r.from===0&&r.to===sg.pm.length-1;
-  if(full&&res.acc>=0.9&&r.bpm>(mt.best||0))mt.best=r.bpm;
+  const bb=r.bpms?Math.min(...r.bpms):r.bpm;if(full&&res.acc>=0.9&&bb>(mt.best||0))mt.best=bb;
   save();
 }
 function logTime(sec){const d=today();S.days[d]=S.days[d]||{sec:0,runs:0};S.days[d].sec+=sec;S.days[d].runs++;save()}
@@ -594,16 +622,36 @@ async function renderSheet(sg,force){
 }
 /* ----- 마디 탭으로 구간 고르기 ----- */
 let SEL=null;
-function measureAt(x,y){let best=null,bd=1e9;srcEl.forEach((arr,mi)=>arr.forEach(gn=>{const el=gn.getSVGGElement&&gn.getSVGGElement();if(!el)return;const r=el.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;const d=Math.abs(cx-x)+2*Math.abs(cy-y);if(d<bd){bd=d;best=mi}}));return best}
+/* 마디 칸(오선 기준) 좌표: 쉼표만 있는 마디, 마디 사이 빈 곳도 고를 수 있게 */
+function mGeo(){
+  const svg=$('#sheet svg');if(!osmd||!svg||!osmd.GraphicSheet)return null;
+  const vb=svg.viewBox&&svg.viewBox.baseVal,sr=svg.getBoundingClientRect();if(!vb||!vb.width)return null;
+  const k=sr.width/vb.width*10;const out=[];
+  osmd.GraphicSheet.MeasureList.forEach((row,mi)=>{const gm=row&&row[0];if(!gm)return;const ps=gm.PositionAndShape,ap=ps.AbsolutePosition;if(!ap)return;
+    out.push({mi,x1:sr.left+ap.x*k,x2:sr.left+(ap.x+ps.Size.width)*k,yc:sr.top+(ap.y+2)*k,k})});
+  return out;
+}
+function measureAt(x,y){
+  const G=mGeo();
+  if(G&&G.length){
+    let row=null,rd=1e9;for(const g of G){const d=Math.abs(g.yc-y);if(d<rd-0.5){rd=d;row=g.yc}}
+    if(rd>G[0].k*12)return null;
+    let best=null,bd=1e9;for(const g of G){if(Math.abs(g.yc-row)>1)continue;const d=x<g.x1?g.x1-x:x>g.x2?x-g.x2:0;if(d<bd){bd=d;best=g.mi}}
+    return best;
+  }
+  let best=null,bd=1e9;srcEl.forEach((arr,mi)=>arr.forEach(gn=>{const el=gn.getSVGGElement&&gn.getSVGGElement();if(!el)return;const r=el.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2;const d=Math.abs(cx-x)+2*Math.abs(cy-y);if(d<bd){bd=d;best=mi}}));return best}
 function setRange(a,b){$('#fromBar').value=a;$('#toBar').value=b;drawSel()}
 function drawSel(){
   const sg=SG;const lay=$('#selLayer');if(!sg)return;
   const a=+$('#fromBar').value,b=+$('#toBar').value,full=a===0&&b===sg.pm.length-1;
   $('#rangeTxt').innerHTML=full?'<b>전체</b> <span class="mute">· 마디 탭·드래그</span>':(a===b?`<b>마디 ${sg.pm[a].label}</b> <span class="mute">· 또 탭: 거기까지</span>`:`<b>마디 ${sg.pm[a].label}–${sg.pm[b].label}</b>`);
-  $('#rangeAll').classList.toggle('hide',full);
+  $('#rangeAll').classList.toggle('hide',full);$('#rPrev').classList.toggle('hide',full||a===0);$('#rNext').classList.toggle('hide',full||b===sg.pm.length-1);
+  try{paintDock()}catch(e){}
   if(!lay)return;lay.innerHTML='';if(full)return;
   const srcs=new Set();for(let i=a;i<=b;i++)srcs.add(sg.pm[i].src);
+  const G=mGeo(),box=$('#sheet'),bR=box.getBoundingClientRect();
   for(const mi of srcs){const arr=srcEl[mi]||[];let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
+    const g=G&&G.find(q=>q.mi===mi);if(g){const ox=box.scrollLeft-bR.left,oy=box.scrollTop-bR.top;x1=g.x1+ox+8;x2=g.x2+ox-8;y1=g.yc-g.k*3+oy;y2=g.yc+g.k*3+oy}
     for(const gn of arr){const el=gn.getSVGGElement&&gn.getSVGGElement();if(!el)continue;const r=relRect(el);x1=Math.min(x1,r.x);y1=Math.min(y1,r.y);x2=Math.max(x2,r.x+r.w);y2=Math.max(y2,r.y+r.h)}
     if(x1>x2)continue;const cy=(y1+y2)/2,h=Math.max(y2-y1,56);
     const d=document.createElement('div');d.className='ovl sel';d.style.left=(x1-8)+'px';d.style.top=(cy-h/2-10)+'px';d.style.width=(x2-x1+16)+'px';d.style.height=(h+20)+'px';lay.appendChild(d)}
@@ -641,6 +689,8 @@ $('#sheet').addEventListener('click',e=>{
   else{setRange(Math.min(a,pi),Math.max(a,pi));SEL='done'}
 });
 $('#rangeAll').onclick=()=>{if(isBusy())return;SEL=null;setRange(0,SG.pm.length-1)};
+function shiftRange(d){if(isBusy()||!SG)return;const a=+$('#fromBar').value,b=+$('#toBar').value,n=SG.pm.length,w=b-a+1;let na=d>0?b+1:a-w;na=Math.max(0,Math.min(n-w,na));SEL='done';setRange(na,na+w-1);sheetScrollTo(na);$('#result').classList.add('hide')}
+$('#rPrev').onclick=()=>shiftRange(-1);$('#rNext').onclick=()=>shiftRange(1);
 function showMicUI(){$('#tune').classList.remove('hide');$('#pk').classList.toggle('hide',!S.opts.pk);if(S.opts.pk)setTimeout(()=>{resizePk();pk._w=pk.clientWidth},0)}
 function elsOf(n){const out=[];for(const [mi,k] of n.src){const gn=srcEl[mi]?.[k];const el=gn&&gn.getSVGGElement&&gn.getSVGGElement();if(el)out.push(el)}return out}
 function colorEl(el,c,op){el.querySelectorAll('path').forEach(p=>{if(p.getAttribute('fill')!=='none')p.setAttribute('fill',c);p.setAttribute('stroke',c)});el.style.opacity=op==null?'':op}
@@ -764,7 +814,7 @@ function loop(){
     if(RUN){judgeDue();if(STOP||ctx.currentTime>RUN.endTime+0.35)finishRun()}
     if(WAIT)waitTick();
     if(!$('#play').classList.contains('hide')){
-      const curQ=RUN?RUN.startQ+(ctx.currentTime-(ctx.outputLatency||0)-RUN.songStart)/RUN.spq:viewQ;
+      const curQ=RUN?qAt(RUN,ctx.currentTime-(ctx.outputLatency||0)-RUN.songStart):viewQ;
       if(ctx&&micAn){const tg=currentTarget(curQ);TRACE.push({t:ctx.currentTime,mf:live&&live.mf!=null?live.mf:null,tgt:tg?tg.midi:null});if(TRACE.length>400)TRACE.splice(0,TRACE.length-400)}
       if(S.opts.view==='lane'||CAL)drawLane(curQ);
       followTick(curQ);drawPk(curQ);
@@ -837,7 +887,7 @@ function renderModes(){
   $('#predBox').classList.toggle('hide',mode!=='test');
   $('#rangeTxt').parentElement.classList.toggle('dim',mode==='test');
 }
-$('#modes').onclick=e=>{const t=e.target.closest('button');if(!t||isBusy())return;const m=t.dataset.m;if(m){mode=m;renderModes();$('#result').classList.add('hide')}};
+$('#modes').onclick=e=>{const t=e.target.closest('button');if(!t||isBusy())return;const m=t.dataset.m;if(m){mode=m;renderModes();paintDock();$('#result').classList.add('hide')}};
 $('#modeWhy').onchange=e=>{if(e.target.id==='flowSel'){S.opts.flow=e.target.value;save();renderModes()}};
 let pred=null;
 function renderPred(){$('#predBox').innerHTML='<span class="mute">예상 점수</span>'+[50,60,70,80,90,100].map(p=>`<button class="chip ${pred===p?'on':''}" data-p="${p}">${p}</button>`).join('')}
@@ -875,23 +925,26 @@ function askStep({title,text,bars,choices,buttons}){
 }
 function srcBarsIn(sg,from,to){const seen=new Set(),out=[];for(let i=from;i<=to;i++){const s=sg.pm[i].src;if(!seen.has(s)){seen.add(s);out.push({i:s,label:sg.src[s].num})}}return out}
 
-async function go(){
+let LASTLP=null;/* 듣고 불기를 막 끝낸 구간: 다음 ▶ 는 불기만 */
+function playOnlyReady(){if(mode!=='lp'||!LASTLP||!SG||LASTLP.id!==SG.id)return false;return LASTLP.from===+$('#fromBar').value&&LASTLP.to===+$('#toBar').value}
+async function go(skipListen){
   await ensureAudio();wake(true);
   if(mode!=='listen'&&!(await ensureMic()))return;
   if(micAn)showMicUI();
   const sg=SG;const from=+$('#fromBar').value,to=+$('#toBar').value;
   STOP=false;stepBusy=true;setBusy(true);$('#result').classList.add('hide');$('#hud').classList.remove('hide');
   $('#hAcc').textContent='-';$('#hCombo').textContent='0';$('#hJudge').textContent='';
-  const runs=[];const base=sg.meta.bpm;const opt={clicks:S.opts.click,fade:S.opts.fade};let extra={};
+  const runs=[];let heardLP=false;const base=sg.meta.bpm;const opt={clicks:S.opts.click,fade:S.opts.fade};let extra={};
   if(S.opts.view==='sheet')await renderSheet(sg);
   try{
     if(mode==='lp'||mode==='p'){
       let k=0;
       do{k++;
-        if(mode==='lp'&&!STOP){
+        if(mode==='lp'&&!STOP&&!skipListen){
           for(;;){
             setStatus(`${S.opts.loop?k+'번째 · ':''}듣기 · 마디 ${sg.pm[from].label}${to>from?'–'+sg.pm[to].label:''} · 악보를 보면서`);
             await runSegment({sg,from,to,bpm:sg.meta.bpm,guide:true,score:false,clicks:opt.clicks,label:'듣기'});
+            if(!STOP)heardLP=true;
             if(STOP||S.opts.loop)break;
             setStatus('이제 따라 불어요 · 아래 ▶ 불기');
             const a=await askDock('▶ 불기','다시 듣기');
@@ -900,9 +953,10 @@ async function go(){
         }
         if(STOP)break;
         setStatus(`${S.opts.loop?k+'번째 · ':''}불기 · 박자 세는 동안 첫 음 운지 준비`);
-        const r=await runSegment({sg,from,to,bpm:sg.meta.bpm,guide:S.opts.guide,score:true,clicks:opt.clicks,fade:opt.fade,label:S.opts.loop?`${k}번째`:MODES[mode].name});
+        const r=await runSegment({sg,from,to,bpm:sg.meta.bpm,guide:S.opts.guide,score:true,clicks:opt.clicks,fade:opt.fade,label:S.opts.loop?`${k}번째`:(skipListen?'불기만':MODES[mode].name)});
         if(r){runs.push(r);if(S.opts.auto&&!r.partial)autoTempo(sg,r)}
       }while(S.opts.loop&&!STOP);
+      if(mode==='lp'&&(runs.length||heardLP))LASTLP={id:sg.id,from,to};
       stepPanel('');
     }else if(mode==='test'){
       setRange(0,sg.pm.length-1);
@@ -1081,7 +1135,7 @@ async function calibrate(){
 /* ================= 화면 ================= */
 function fillBars(){
   const sg=SG;const opts=sg.pm.map((m,i)=>`<option value="${i}">${m.label}</option>`).join('');
-  $('#fromBar').innerHTML=opts;$('#toBar').innerHTML=opts;$('#fromBar').value=0;$('#toBar').value=sg.pm.length-1;SEL=null;drawSel();
+  $('#fromBar').innerHTML=opts;$('#toBar').innerHTML=opts;$('#fromBar').value=0;$('#toBar').value=sg.pm.length-1;SEL=null;LASTLP=null;drawSel();
 }
 async function openSong(id){
   S.cur=id;save();
@@ -1169,8 +1223,8 @@ $('#oFade').onclick=()=>{S.opts.fade=!S.opts.fade;save();renderOpts()};
 $('#oClick').onclick=()=>{S.opts.click=!S.opts.click;save();renderOpts()};
 $('#oGuide').onclick=()=>{if(!S.opts.guide&&!confirm('이어폰을 꼈을 때만 켜 주세요. 스피커로 가이드가 나오면 마이크가 앱 소리를 사장님 소리로 착각해요.'))return;S.opts.guide=!S.opts.guide;save();renderOpts()};
 $('#zOut').onclick=()=>zoomStep(-1);$('#zIn').onclick=()=>zoomStep(1);
-$('#tm').onclick=()=>{const m=SG.meta;m.bpm=Math.max(30,m.bpm-4);$('#bpmTxt').textContent=m.bpm;save()};
-$('#tp').onclick=()=>{const m=SG.meta;m.bpm=Math.min(200,m.bpm+4);$('#bpmTxt').textContent=m.bpm;save()};
+$('#tm').onclick=()=>{const m=SG.meta;m.bpm=Math.max(30,m.bpm-4);$('#bpmTxt').textContent=m.bpm;save();retimeSoon()};
+$('#tp').onclick=()=>{const m=SG.meta;m.bpm=Math.min(200,m.bpm+4);$('#bpmTxt').textContent=m.bpm;save();retimeSoon()};
 $('#fromBar').onchange=()=>{const a=+$('#fromBar').value;if(+$('#toBar').value<a)$('#toBar').value=a;viewQ=SG.pm[a].t;sheetScrollTo(a)};
 $('#toBar').onchange=()=>{const b=+$('#toBar').value;if(+$('#fromBar').value>b)$('#fromBar').value=b};
 let RETRY=false,BUSY=false;
@@ -1181,10 +1235,11 @@ function askDock(goLbl,reLbl){return new Promise(res=>{ASK={res,goLbl,reLbl};pai
 function answerDock(k){const a=ASK;if(!a)return;ASK=null;paintDock();a.res(k)}
 function paintDock(){const g=$('#goBtn'),r=$('#retryBtn');
   if(ASK){g.textContent=ASK.goLbl;g.classList.remove('stop');r.textContent=ASK.reLbl;$('#stopBtn').classList.remove('hide');return}
-  g.textContent=BUSY?'■ 멈춤':'▶ 시작';g.classList.toggle('stop',BUSY);r.textContent='↺ 다시';r.title=BUSY?'처음부터 다시':'다시';$('#stopBtn').classList.add('hide')}
+  const po=!BUSY&&playOnlyReady();
+  g.textContent=BUSY?'■ 멈춤':po?'▶ 불기만':'▶ 시작';g.classList.toggle('stop',BUSY);r.textContent=po?'↺ 듣고 다시':'↺ 다시';r.title=BUSY?'처음부터 다시':po?'다시 듣고 불기':'다시';$('#stopBtn').classList.add('hide')}
 function setBusy(b){BUSY=b;document.body.classList.toggle('busy',b);paintDock()}
 function doStop(){STOP=true;if(WAIT)finishWait();if(ASK)answerDock('next');if($('#step').onclick){$('#step').querySelector('[data-k]')?.click()}}
-$('#goBtn').onclick=()=>{if(ASK){answerDock('next');return}if(isBusy())doStop();else go()};
+$('#goBtn').onclick=()=>{if(ASK){answerDock('next');return}if(isBusy())doStop();else go(playOnlyReady())};
 $('#stopBtn').onclick=doStop;
 $('#retryBtn').onclick=()=>{if(ASK){answerDock('again');return}if(isBusy()){RETRY=true;doStop()}else go()};
 /* 연습 화면에서는 화면이 꺼지지 않게 (지원하는 브라우저만) */
@@ -1227,11 +1282,11 @@ $('#plan').onclick=async e=>{const m=e.target.dataset.go;if(!m)return;await open
 window.addEventListener('resize',()=>{if(!$('#play').classList.contains('hide')&&S.opts.view==='sheet'&&!RUN&&SG)renderSheet(SG)});
 
 /* 시험용 훅 */
-window.__ep={S,parseXML,addPieces,loadSong,openSong,go:m=>{mode=m;renderModes();return go()},setMode:m=>{mode=m;renderModes()},showPage,get run(){return RUN},get sg(){return SG},renderSheet:()=>renderSheet(SG,true)};
+window.__ep={S,parseXML,addPieces,loadSong,openSong,go:m=>{mode=m;renderModes();return go()},setMode:m=>{mode=m;renderModes()},showPage,get run(){return RUN},get sg(){return SG},get osmd(){return osmd},renderSheet:()=>renderSheet(SG,true)};
 
 (async()=>{await ensureBuiltin();save();showPage('home');requestAnimationFrame(loop)})();
 </script>
-<script src="practice.js?v=1207g"></script>
+<script src="practice.js?v=1209a"></script>
 <script src="sync.js"></script>
 </body>
 </html>
