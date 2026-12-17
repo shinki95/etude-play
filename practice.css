@@ -67,3 +67,7 @@ textarea.diary{width:100%;min-height:120px;font:inherit;padding:10px;border:1px 
 .checks span{border-radius:999px;padding:4px 10px;font-size:13px;background:#ecebe5;color:var(--mute)}
 .checks span.ok{background:var(--acc2);color:var(--acc);font-weight:600}
 .cal b{font-size:11px;color:var(--mute);text-align:center;font-weight:400}
+/* 2026-12-16 합주 */
+.duo{width:100%}
+.duo .dl{text-align:center;margin-top:6px;font-size:15px}
+.chipsN.sx span{border-color:#c9a24a;background:#fffaf0}

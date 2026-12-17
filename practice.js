@@ -4,11 +4,11 @@
 'use strict';
 (function(){
 // sync.js 가 S.pr 을 통째로 바꿀 수 있어서 PR 은 늘 지금의 S.pr 을 가리키게(Proxy)
-const PR_DEF={met:{bpm:60,beats:4,sub:1},warm:{bpm:60,ltNotes:[67,64,60,62,61],ltLen:8,ltListen:true,lsPat:'0',lsReps:10,lsBeats:2,lsDown:false,click:true},jam:{mode:'level',level:1,bpm:66,key:0,feel:'straight',auto:true,click:false,max:1,rounds:0,ear:{n:3,kind:'echo',backing:true,peek:false,hist:[]},trade:{len:4,form:'vamp'}}};
+const PR_DEF={met:{bpm:60,beats:4,sub:1},warm:{bpm:60,ltNotes:[67,64,60,62,61],ltLen:8,ltListen:true,lsPat:'0',lsReps:10,lsBeats:2,lsDown:false,click:true},jam:{mode:'level',level:1,bpm:66,key:0,feel:'straight',auto:true,click:false,max:1,rounds:0,ear:{n:3,kind:'echo',backing:true,peek:false,hist:[]},trade:{len:4,form:'vamp'},duo:{form:'blues',turn:'both',sax:'alto',first:'tp'}}};
 const NORMED=new WeakSet();
 function prNorm(){const p=S.pr=S.pr&&typeof S.pr==='object'?S.pr:{};if(!p.log||typeof p.log!=='object')p.log={};
   for(const k in PR_DEF){p[k]=Object.assign(JSON.parse(JSON.stringify(PR_DEF[k])),p[k]||{})}
-  for(const s of ['ear','trade'])p.jam[s]=Object.assign(JSON.parse(JSON.stringify(PR_DEF.jam[s])),p.jam[s]||{});
+  for(const s of ['ear','trade','duo'])p.jam[s]=Object.assign(JSON.parse(JSON.stringify(PR_DEF.jam[s])),p.jam[s]||{});
   delete p._ok;NORMED.add(p);return p}
 prNorm();
 // sync.js 가 S.pr 을 새 객체로 바꾸면(옛 기기 데이터라 새 설정 키가 없을 수 있음) 처음 읽을 때 다시 채움
@@ -67,7 +67,7 @@ const LS_ORDER=['0','2','1','12','23','13','123'];
 const LT_CHOICES=[60,62,64,65,67,69,72,61,66];
 let WR=null;
 async function warmStart(kind){
-  stopAll();await ensureAudio();const mic=await ensureMic();
+  stopAll();await ensureAudio();const mic=await ensureMic(true);
   const w=PR.warm,bpm=w.bpm,bs=60/bpm,out=ctx.createGain();out.connect(ctx.destination);
   const segs=[];let b=0; // b = 박 위치
   const add=(o)=>{segs.push(Object.assign({b0:b,b1:b+o.len},o));b+=o.len};
@@ -201,10 +201,17 @@ const LV=[
 ];
 const EAR_N=[1,2,3,5,6],EAR_POOL={1:[0],2:[0,2],3:[0,2,4],5:PENTA,6:[...PENTA,12]};
 const TRADE_L=[4,2,1];
-const MODES=[['level','단계 연습'],['ear','듣고 따라하기'],['trade','주고받기']];
+const MODES=[['level','단계 연습'],['ear','듣고 따라하기'],['trade','주고받기'],['duo','합주']];
+/* 합주: 반주만 계속, 마이크·채점 없음. 같은 소리 기준 알토(Eb)는 트럼펫(Bb) 쓰인 음 +7, 테너(Bb)는 같은 음 이름 */
+const BLUESSC=[0,3,5,7,10];
+const SAXN={alto:'알토 색소폰',tenor:'테너 색소폰'},saxOff=()=>PR.jam.duo.sax==='tenor'?0:7;
+const DUO_T={both:'같이 불기',t4:'4마디씩 번갈아',t2:'2마디씩 번갈아'};
+const who=t=>t==='tp'?'트럼펫':SAXN[PR.jam.duo.sax];
 function cfgNow(){const j=PR.jam;
   if(j.mode==='ear'){const e=j.ear,echo=e.kind!=='qa';return {key:'ear',label:`듣고 따라하기 · ${e.n}음 · ${echo?'똑같이':'질문-대답'}`,notes:EAR_POOL[e.n],type:echo?'echo':'qa',form:'vamp',simple:e.n<=3,noBacking:!e.backing,round:4,
     how:echo?'앱이 2마디 부르면, 다음 2마디에 똑같이. 내 차례가 끝나면 앱이 분 음과 내가 분 음을 나란히 보여 줘요.':'앱이 2마디 질문 → 내가 2마디 대답. 앱의 마지막 음에서 시작하면 자연스러워요.'}}
+  if(j.mode==='duo'){const d=j.duo,bl=d.form==='blues';return {key:'duo',label:`합주 · ${bl?'블루스 12마디':'한 코드'} · ${DUO_T[d.turn]}`,notes:bl?BLUESSC:PENTA,type:'duo',form:d.form,tradeLen:d.turn==='t4'?4:d.turn==='t2'?2:0,
+    how:`반주만 계속 나오고 채점은 안 해요. 블루투스 스피커로 같이 들으면서 ${DUO_T[d.turn]}.`}}
   if(j.mode==='trade'){const t=j.trade;return {key:'trade',label:`주고받기 · ${t.len}마디씩 · ${t.form==='blues'?'블루스':'한 코드'}`,notes:PENTA,type:'trade',form:t.form,tradeLen:t.len,
     how:`앱 ${t.len}마디 → 나 ${t.len}마디. 반주는 안 멈춰요. 내 차례엔 남은 마디를 세 줘요.`}}
   const L=LV[j.level-1];return Object.assign({key:'level',lv:j.level-1,label:`${j.level}. ${L.name}`},L)}
@@ -226,7 +233,8 @@ function makeCall(cfg,bars){
 function roundPlan(cfg,ri){
   const n=cfg.round||(cfg.form==='blues'?12:8),turns=[],calls={};
   for(let b=0;b<n;b++){
-    if(cfg.type==='free')turns.push('me');
+    if(cfg.type==='duo'){const L=cfg.tradeLen;if(!L){turns.push('both');continue}const chunks=Math.ceil(n/L),f=PR.jam.duo.first==='sx'?1:0;turns.push((Math.floor(b/L)+f+(chunks%2?ri:0))%2===0?'tp':'sx')}
+    else if(cfg.type==='free')turns.push('me');
     else if(cfg.type==='echo'||cfg.type==='qa')turns.push(b%4<2?'app':'me');
     else{const L=cfg.tradeLen||4,chunks=Math.ceil(n/L);turns.push((Math.floor(b/L)+(chunks%2?ri:0))%2===0?'app':'me')}
   }
@@ -245,7 +253,7 @@ function drum(kind,t,dest,vel=1){
 function bass(mc,t,dur,dest){const f=440*Math.pow(2,(mc-69)/12),o=ctx.createOscillator(),fl=ctx.createBiquadFilter(),g=ctx.createGain();o.type='sawtooth';o.frequency.value=f;fl.type='lowpass';fl.frequency.value=700;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.22,t+0.01);g.gain.exponentialRampToValueAtTime(0.06,t+dur*0.9);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(fl);fl.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+0.02)}
 function comp(ms,t,dur,dest){ms.forEach(mc=>{const f=440*Math.pow(2,(mc-69)/12),o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.05,t+0.01);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+0.02)})}
 async function jamStart(){
-  stopAll();await ensureAudio();const mic=await ensureMic();
+  stopAll();if(PR.jam.mode==='duo'&&micStream)releaseMic(true);await ensureAudio();const mic=PR.jam.mode==='duo'?false:await ensureMic(true);
   const out=ctx.createGain();out.connect(ctx.destination);
   const bs=60/PR.jam.bpm,t0=ctx.currentTime+0.25;
   for(let i=0;i<4;i++)click(t0+i*bs,i===0,out);
@@ -285,6 +293,7 @@ function jamSched(){const r=JR;if(!r)return;
 }
 function meSpans(rd){const out=[];let s=null;rd.turns.forEach((t,b)=>{if(t==='me'){if(s==null)s=b}else if(s!=null){out.push([s,b-1]);s=null}});if(s!=null)out.push([s,rd.n-1]);return out}
 function evalRound(rd){
+  if(rd.cfg.type==='duo'){rd.duo=true;rd.auto=null;rd.good=true;return}
   const cfg=rd.cfg,meBars=[];rd.turns.forEach((t,b)=>{if(t==='me')meBars.push(b)});
   let played=0,inSet=0,voiced=0;
   for(const b of meBars){const fr=rd.bars[b]||[];const v=fr.filter(x=>x!=null);if(fr.length&&v.length/fr.length>0.12)played++;
@@ -307,7 +316,7 @@ function evalRound(rd){
 function notesOf(fr){const out=[];let cur=null,n=0,gap=0;for(const m of fr){if(m==null){gap++;if(gap>=2){cur=null;n=0}continue}gap=0;if(m===cur){n++;if(n===3)out.push(m)}else{cur=m;n=1}}return out}
 function lcs(a,b){const d=Array(b.length+1).fill(0);for(let i=1;i<=a.length;i++){let prev=0;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=a[i-1]===b[j-1]?prev+1:Math.max(d[j],d[j-1]);prev=t}}return d[b.length]}
 function adapt(){const r=JR,j=PR.jam;const rd=r.rounds[r.rounds.length-1];
-  if(rd.skip){r.msg='';return}
+  if(rd.skip||rd.duo||!r.mic){r.msg='';return} // 측정이 없으면 난이도를 안 바꿈
   if(rd.good){r.goodRun++;r.badRun=0}else{r.badRun++;r.goodRun=0}
   r.msg='';if(!j.auto)return;
   const up=rd.cfg.key==='ear'?3:3,down=2;
@@ -336,6 +345,7 @@ function paintJamLive(x,p,cin,beat){
   const tn=$('#jTurn');if(!tn)return;
   if(cin||!x){tn.className='turn both';tn.textContent=cin?`${cin}`:'준비';return}
   const rd=x.round,cfg=rd.cfg,t=rd.turns[x.b],T=cfg.type;
+  if(T==='duo'){paintDuoLive(x,rd,cfg,t,beat);return}
   tn.className='turn '+(T==='free'?'me':t);
   const left=turnLeft(rd,x.b);
   tn.textContent=t==='app'?(T==='echo'?'듣기 · 다음에 똑같이':T==='qa'?'앱이 질문해요':`앱 차례 · ${left}마디`):T==='free'?'불어요 · 반주는 안 멈춰요':T==='echo'?'따라 불기':T==='qa'?'대답하기':`내 차례 · ${left}마디 남음`;
@@ -349,10 +359,24 @@ function paintJamLive(x,p,cin,beat){
   $('#jBeats').querySelectorAll('i').forEach((el,i)=>{el.classList.toggle('on',i===beat);el.classList.toggle('acc',i===0)});
   if(JR&&JR.msg)$('#jMsg').textContent=JR.msg;
 }
+function duoChips(cfg,bar,off,fing){const K=PR.jam.key;return cfg.notes.map(n=>60+K+n+off).map(m=>`<span>${nm(m).replace('높은 ','').replace('낮은 ','')}${fing?`<small>${fg(m-off)}</small>`:''}</span>`).join('')}
+function duoBoard(cfg,bar){const K=PR.jam.key,ch=chordOf(cfg,bar),so=saxOff(),sn=SAXN[PR.jam.duo.sax];
+  return `<div class="duo"><div class="dl"><b>트럼펫</b> <span class="mute">코드 ${PCN[(60+K+ch)%12]}7</span></div><div class="chipsN">${duoChips(cfg,bar,0,true)}</div>
+  <div class="dl"><b>${sn}</b> <span class="mute">코드 ${PCN[(60+K+ch+so)%12]}7</span></div><div class="chipsN sx">${duoChips(cfg,bar,so,false)}</div></div>`}
+function paintDuoLive(x,rd,cfg,t,beat){const tn=$('#jTurn');
+  tn.className='turn '+(t==='both'?'both':t==='tp'?'me':'app');
+  const left=turnLeft(rd,x.b),nx=x.b+left<rd.n?rd.turns[x.b+left]:rd.turns[0];
+  tn.textContent=t==='both'?'같이 불어요 · 반주는 안 멈춰요':`${who(t)} 차례 · ${left}마디${left===1&&nx!==t?` → 다음 ${who(nx)}`:''}`;
+  $('#jBar').textContent=`${x.b+1}/${rd.n}마디 · ${cfg.label} · 템포 ${Math.round(60/x.bs)}`;
+  const k=`${cfg.form}:${chordOf(cfg,x.b)}:${PR.jam.duo.sax}`,el=$('#jNotes');if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML=duoBoard(cfg,x.b)}
+  $('#jLive').textContent='';
+  $('#jBeats').querySelectorAll('i').forEach((el,i)=>{el.classList.toggle('on',i===beat);el.classList.toggle('acc',i===0)});
+}
 const seqTxt=a=>a&&a.length?a.map(m=>nm(m).replace('높은 ','^')).join(' '):'(소리 없음)';
 function renderJamResults(){const el=$('#jRes');if(!el||!JR)return;
   const rs=JR.rounds.slice(-6).reverse();
   el.innerHTML=rs.length?rs.map((rd,i)=>{const cfg=rd.cfg,T=cfg.type;const k=JR.rounds.indexOf(rd);
+    if(rd.duo)return `<div class="res">${rd.ri+1}판 · ${esc(cfg.label)} · <span class="good">끝까지 함</span></div>`;
     const detail=rd.skip?'못 들었어요 (화면 꺼짐?) · 난이도엔 안 셈':rd.auto==null?'마이크 없음':T==='echo'?`따라 맞힌 음 ${Math.round(rd.echo*100)}%`:T==='trade'?`내 차례에 분 비율 ${Math.round(rd.turnsOk*100)}% · 고른 음 안 ${Math.round(rd.inSet*100)}%`:`분 마디 ${Math.round(rd.activity*100)}% · 고른 음 안 ${Math.round(rd.inSet*100)}%`;
     let cmp='';if((T==='echo'||T==='qa')&&rd.callNotes)cmp=rd.callNotes.map((c,q)=>`<div class="mute" style="font-size:13px">앱 ${seqTxt(c)} → 나 ${rd.auto==null?'-':seqTxt(rd.mine[q])}</div>`).join('');
     return `<div class="res">${rd.ri+1}판 · ${esc(cfg.label)} · ${rd.skip?'<span class="mute">측정 안 됨</span>':`<span class="${rd.good?'good':'bad'}">${T==='echo'?(rd.good?'맞췄어요':'놓쳤어요'):(rd.good?'자연스러움':'끊김')}</span>`} <span class="mute">${detail}</span>${i===0&&!rd.skip?` <button class="chip" data-flip="${k}">${rd.good?(T==='echo'?'아니, 놓쳤어':'아니, 끊겼어'):(T==='echo'?'아니, 맞췄어':'아니, 괜찮았어')}</button>`:''}${cmp}</div>`}).join(''):'<p class="mute">한 판이 끝나면 여기 결과가 나와요.</p>';
@@ -360,7 +384,7 @@ function renderJamResults(){const el=$('#jRes');if(!el||!JR)return;
 function earRate(){const h=(PR.jam.ear.hist||[]).slice(-10);return h.length?{n:h.length,ok:h.reduce((a,b)=>a+b,0)}:null}
 function renderJam(){
   const el=$('#paneJam');if(!el||el.classList.contains('hide'))return;const j=PR.jam,run=!!JR,cfg=cfgNow(),K=j.key;
-  const modeSeg=`<div class="seg" style="grid-template-columns:repeat(3,1fr);margin-bottom:10px">${MODES.map(([k,l])=>`<button class="${j.mode===k?'on':''}" data-mode="${k}">${l}</button>`).join('')}</div>`;
+  const modeSeg=`<div class="seg" style="grid-template-columns:repeat(4,1fr);margin-bottom:10px">${MODES.map(([k,l])=>`<button class="${j.mode===k?'on':''}" data-mode="${k}">${l}</button>`).join('')}</div>`;
   let modeCard='';
   if(j.mode==='level')modeCard=`<div class="card"><h2>단계 <span class="mute" style="font-weight:400">지금 ${j.level} · 최고 ${j.max}</span></h2>
     ${LV.map((l,i)=>`<div class="lvl ${i+1===j.level?'on':''} ${i+1<j.max&&i+1!==j.level?'done':''}"><span class="n">${i+1}</span><div class="t"><b>${l.name}</b><span class="mute">${esc(l.how)}</span></div><button class="chip" data-lv="${i+1}">${i+1===j.level?'지금':'이걸로'}</button></div>`).join('')}</div>`;
@@ -370,6 +394,13 @@ function renderJam(){
     <div class="opts"><button class="chip ${e.kind!=='qa'?'on':''}" data-ek="echo">똑같이 따라</button><button class="chip ${e.kind==='qa'?'on':''}" data-ek="qa">질문-대답</button>
       <button class="chip ${e.backing?'on':''}" data-eb="1">반주 ${e.backing?'켬':'끔 (메트로놈만)'}</button><button class="chip ${e.peek?'on':''}" data-ep="1">앱 음 이름 ${e.peek?'보여 줌':'숨김'}</button></div>
     <div class="hint">최근 10번 맞춘 비율: <b>${rt?`${rt.ok}/${rt.n} (${Math.round(rt.ok/rt.n*100)}%)`:'아직 없음'}</b> · 60~80%가 딱 좋은 난이도예요. 자동 난이도를 켜 두면 3번 연속 맞추면 음 하나 더, 2번 연속 놓치면 하나 덜.</div></div>`}
+  else if(j.mode==='duo'){const d=j.duo,so=saxOff(),sn=SAXN[d.sax];modeCard=`<div class="card"><h2>합주 설정</h2>
+    <div class="opts"><button class="chip ${d.form!=='blues'?'on':''}" data-df="vamp">한 코드 반복</button><button class="chip ${d.form==='blues'?'on':''}" data-df="blues">블루스 12마디</button></div>
+    <div class="opts">${Object.entries(DUO_T).map(([k,l])=>`<button class="chip ${d.turn===k?'on':''}" data-dt="${k}">${l}</button>`).join('')}</div>
+    <div class="opts"><span class="mute">먼저</span><button class="chip ${d.first!=='sx'?'on':''}" data-d1="tp">트럼펫</button><button class="chip ${d.first==='sx'?'on':''}" data-d1="sx">색소폰</button>
+      <span class="mute">색소폰</span><button class="chip ${d.sax!=='tenor'?'on':''}" data-ds="alto">알토</button><button class="chip ${d.sax==='tenor'?'on':''}" data-ds="tenor">테너</button></div>
+    <div class="hint">같은 소리 = 트럼펫 ${PCN[(60+K)%12]} · ${sn} ${PCN[(60+K+so)%12]}. 블루스는 블루스 음계 5음이라 코드가 바뀌어도 그대로 써도 돼요. 번갈아 할 땐 화면이 누구 차례인지, 몇 마디 남았는지 보여 줘요.</div>
+    <div class="hint">순서 예시: ① 같이 불기로 음 맞추기(2판) ② 4마디씩 번갈아(상대가 끝낸 음에서 시작) ③ 2마디씩 ④ 다시 같이로 끝내기.</div></div>`}
   else{const t=j.trade;modeCard=`<div class="card"><h2>주고받기 설정</h2>
     <div class="opts"><span class="mute">한 번에</span>${TRADE_L.map(n=>`<button class="chip ${t.len===n?'on':''}" data-tl="${n}">${n}마디</button>`).join('')}</div>
     <div class="opts"><button class="chip ${t.form!=='blues'?'on':''}" data-tf="vamp">한 코드 반복</button><button class="chip ${t.form==='blues'?'on':''}" data-tf="blues">블루스 12마디</button></div>
@@ -379,7 +410,7 @@ function renderJam(){
     <div class="turn both" id="jTurn">${run?'준비':esc(cfg.label)}</div>
     <div class="sub" id="jBar">${run?'':esc(cfg.how)}</div>
     <div class="beats" id="jBeats"><i></i><i></i><i></i><i></i></div>
-    <div class="chipsN" id="jNotes">${run?'':cfg.notes.map(n=>60+K+n).map(m=>`<span>${nm(m).replace('높은 ','')}<small>${fg(m)}</small></span>`).join('')}</div>
+    <div class="chipsN" id="jNotes">${run?'':cfg.type==='duo'?duoBoard(cfg,0):cfg.notes.map(n=>60+K+n).map(m=>`<span>${nm(m).replace('높은 ','')}<small>${fg(m)}</small></span>`).join('')}</div>
     <div class="sub" id="jLive" style="font-weight:600;color:var(--ink)"></div>
     <div class="sub" id="jMsg" style="color:var(--acc);font-weight:600">${run&&JR.msg?esc(JR.msg):''}</div>
     <div class="row" style="margin-top:8px">
@@ -387,7 +418,8 @@ function renderJam(){
       <button class="pri" data-j="${run?'stop':'go'}" style="flex:1;padding:13px;font-size:16px;border-radius:14px${run?';background:#1d1d1b;border-color:#1d1d1b':''}">${run?'■ 멈춤':'▶ 시작'}</button>
     </div>
     <div class="opts">
-      <button class="chip ${j.auto?'on':''}" data-j="auto">자동 난이도 ${j.auto?'켬':'끔'}</button>
+      <button class="chip btLbl ${BT.on?'on':''}" data-bt="1">${btLabel()}</button>
+      ${j.mode==='duo'?'':`<button class="chip ${j.auto?'on':''}" data-j="auto">자동 난이도 ${j.auto?'켬':'끔'}</button>`}
       <button class="chip ${j.click?'on':''}" data-j="click">메트로놈 ${j.click?'켬':'끔'}</button>
       <button class="chip ${j.feel==='swing'?'on':''}" data-j="feel">${j.feel==='swing'?'스윙':'스트레이트'}</button>
       <button class="chip" data-j="key">${K===0?'트럼펫 도 (Bb 블루스)':'트럼펫 레 (피아노 도 = 서영이 흰건반)'}</button>
@@ -395,7 +427,7 @@ function renderJam(){
   </div>
   <div class="card"><h2>이번 연습</h2><div id="jRes"></div></div>
   ${modeCard}
-  <p class="mute">이어폰을 끼면 반주 소리를 내 소리로 잘못 듣는 일이 줄어요. 판정이 틀리면 결과 옆 버튼으로 고쳐 주세요.</p>`;
+  <p class="mute">${j.mode==='duo'?'합주는 마이크를 안 써요. 블루투스 스피커에 연결하면 둘이 같이 들을 수 있어요.':BT.on?'블루투스 모드: 반주는 블루투스로 나오고, 마이크 측정·자동 난이도는 쉬어요. 측정하려면 블루투스를 끄고 유선 이어폰이나 폰 스피커로.':'유선 이어폰을 끼면 반주 소리를 내 소리로 잘못 듣는 일이 줄어요. 블루투스 이어폰·스피커로 들으려면 \'블루투스\'를 켜 주세요(마이크를 켜 두면 아이폰이 소리를 블루투스로 안 보내요). 판정이 틀리면 결과 옆 버튼으로 고쳐 주세요.'}</p>`;
   if(run)renderJamResults();else{const e=$('#jRes');const last=DAY().jam.slice(-1)[0];e.innerHTML=last?`<p class="mute">오늘 마지막: ${esc(last.label||`${last.level}단계`)} · ${last.rounds}판 중 ${last.good}판 좋음 · 템포 ${last.bpm}</p>`:'<p class="mute">▶ 시작을 누르면 4박 세고 시작해요.</p>'}
 }
 document.addEventListener('click',e=>{const el=e.target.closest('#paneJam button');if(!el||!el.closest('#paneJam'))return;const j=PR.jam,d=el.dataset,k=d.j;
@@ -405,6 +437,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('#paneJam button
   if(d.flip){const rd=JR&&JR.rounds[+d.flip];if(rd){rd.good=!rd.good;if(rd.good){JR.goodRun++;JR.badRun=0}else{JR.badRun++;JR.goodRun=Math.max(0,JR.goodRun-1)}
     if(rd.cfg.key==='ear'){const h=j.ear.hist||[];if(h.length)h[h.length-1]=rd.good?1:0}save();renderJamResults()}return}
   if(d.en){j.ear.n=+d.en;nextRound(`음 ${j.ear.n}개`)}else if(d.ek){j.ear.kind=d.ek;nextRound(d.ek==='qa'?'질문-대답':'똑같이 따라')}else if(d.eb){j.ear.backing=!j.ear.backing;nextRound(j.ear.backing?'반주 켬':'반주 끔')}else if(d.ep){j.ear.peek=!j.ear.peek}
+  else if(d.df){j.duo.form=d.df;nextRound(d.df==='blues'?'블루스 12마디':'한 코드 반복')}else if(d.dt){j.duo.turn=d.dt;nextRound(DUO_T[d.dt])}else if(d.d1){j.duo.first=d.d1;nextRound(`${d.d1==='sx'?'색소폰':'트럼펫'} 먼저`)}else if(d.ds){j.duo.sax=d.ds;if(JR){const e=$('#jNotes');if(e)e.dataset.k=''}}
   else if(d.tl){j.trade.len=+d.tl;nextRound(`${j.trade.len}마디씩`)}else if(d.tf){j.trade.form=d.tf;nextRound(d.tf==='blues'?'블루스 12마디':'한 코드 반복')}
   else if(k==='go'){jamStart();return}else if(k==='stop'){jamStop();return}
   else if(k==='bpm-')j.bpm=Math.max(40,j.bpm-6);else if(k==='bpm+')j.bpm=Math.min(180,j.bpm+6);
@@ -504,6 +537,6 @@ const _showPage=window.showPage;
 window.showPage=function(p,c){if(p==='play'){if(WR)warmStop(false);if(JR)jamStop()}_showPage(p,c)};
 const hdr=document.querySelector('header');const setH=()=>document.documentElement.style.setProperty('--hdrH',hdr.offsetHeight+'px');setH();addEventListener('resize',setH);
 paintMet();
-window.__pr={PR,LV,warmStart,warmStop,jamStart,jamStop,metStart,metStop,get WR(){return WR},get JR(){return JR},roundPlan,evalRound,notesOf,lcs,renderLog};
+window.__pr={PR,LV,stopAll,renderJam,warmStart,warmStop,jamStart,jamStop,metStart,metStop,get WR(){return WR},get JR(){return JR},roundPlan,evalRound,notesOf,lcs,renderLog};
 if(EXT[S.tab])window.renderHome();
 })();

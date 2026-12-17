@@ -172,6 +172,7 @@ body.busy #zoomBox{display:none}
   </div>
   <div class="card">
     <h2>설정</h2>
+    <div class="row"><button class="chip btLbl" data-bt="1"></button><span class="mute">블루투스 이어폰·스피커로 들을 땐 켜 주세요</span></div>
     <div class="row"><button id="calBtn">박자 보정</button><span class="mute" id="calTxt"></span></div>
     <details style="margin-top:8px"><summary>보정은 왜 하나요?</summary>
       <p class="mute">휴대폰은 소리를 내고 듣는 데 0.05~0.3초가 걸려요(블루투스 이어폰은 더). 클릭 8번에 맞춰 짧게 '투' 불면 그 차이를 재서 판정에서 빼요. 이어폰을 바꾸면 다시 해 주세요.</p>
@@ -192,6 +193,7 @@ body.busy #zoomBox{display:none}
       <button class="chip" id="oGuide">채점 중 가이드 소리 끔</button>
       <button class="chip" id="oPk">음높이 줄 켬</button>
       <button class="chip" id="oCal">박자 보정</button>
+      <button class="chip btLbl" data-bt="1"></button>
     </div>
   </div>
   <div class="card hide" id="step"></div>
@@ -386,8 +388,22 @@ async function ensureBuiltin(){if(S.order.length)return;await addPieces([{id:'bu
 
 /* ================= 오디오 ================= */
 let ctx=null,micAn=null,micStream=null;
-async function ensureAudio(){if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')await ctx.resume()}
-async function ensureMic(){
+/* 블루투스 모드(기기마다 따로 저장): 아이폰은 마이크를 켜면 소리가 블루투스로 안 나가는 일이 있어서, 켜면 마이크를 안 쓰고 '재생 전용'으로 소리를 낸다 */
+const BT={get on(){try{return localStorage.getItem('ep_bt')==='1'}catch(e){return false}},set(v){try{localStorage.setItem('ep_bt',v?'1':'0')}catch(e){}}};
+function audioPlayback(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}
+function releaseMic(fresh){
+  if(micStream){try{micStream.getTracks().forEach(t=>t.stop())}catch(e){}micStream=null}
+  micAn=null;audioPlayback();
+  if(fresh&&ctx){try{ctx.close()}catch(e){}ctx=null} // 마이크 쓰던 오디오는 새로 만들어야 블루투스로 다시 붙음
+}
+async function ensureAudio(){
+  if(BT.on&&micStream)releaseMic(false);
+  if(!micStream)audioPlayback();
+  if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')await ctx.resume()}
+function setBT(v){BT.set(v);releaseMic(true);document.querySelectorAll('.btLbl').forEach(b=>{b.classList.toggle('on',v);b.textContent=btLabel()})}
+function btLabel(){return BT.on?'블루투스 켬 · 측정 안 함':'블루투스 끔 · 마이크 측정'}
+async function ensureMic(optional){
+  if(BT.on){if(!optional)alert('블루투스 모드라 마이크를 안 써요. 지금은 \'듣기만\'으로 들을 수 있어요. 불고 채점하려면 설정에서 블루투스를 끄고 유선 이어폰이나 폰 스피커로 해 주세요.');return false}
   if(micAn)return true;
   micAn=ctx.createAnalyser();micAn.fftSize=2048;
   if(SELFTEST)return true;
@@ -1248,6 +1264,8 @@ async function wake(on){try{if(on&&!WL&&navigator.wakeLock){WL=await navigator.w
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('#play').classList.contains('hide'))wake(true)});
 document.addEventListener('keydown',e=>{if($('#play').classList.contains('hide')||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();$('#goBtn').click()}else if(e.key==='r'||e.key==='R'){$('#retryBtn').click()}});
+document.querySelectorAll('.btLbl').forEach(b=>{b.textContent=btLabel();b.classList.toggle('on',BT.on)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bt]');if(!b)return;if(isBusy()){alert('멈춘 뒤에 바꿔 주세요.');return}const P=window.__pr;if(P)P.stopAll();setBT(!BT.on);if(P)P.renderJam()});
 $('#setBtn').onclick=()=>{$('#setPanel').classList.toggle('hide');$('#setBtn').classList.toggle('on')};
 $('#oCal').onclick=()=>{$('#setPanel').classList.add('hide');calibrate()};
 $('#backBtn').onclick=()=>{STOP=true;stepPanel('');showPage('home')};
