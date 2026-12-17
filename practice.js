@@ -4,7 +4,7 @@
 'use strict';
 (function(){
 // sync.js 가 S.pr 을 통째로 바꿀 수 있어서 PR 은 늘 지금의 S.pr 을 가리키게(Proxy)
-const PR_DEF={met:{bpm:60,beats:4,sub:1},warm:{bpm:60,ltNotes:[67,64,60,62,61],ltLen:8,ltListen:true,lsPat:'0',lsReps:10,lsBeats:2,lsDown:false,click:true},jam:{mode:'level',level:1,bpm:66,key:0,feel:'straight',auto:true,click:false,max:1,rounds:0,ear:{n:3,kind:'echo',backing:true,peek:false,hist:[]},trade:{len:4,form:'vamp'},duo:{form:'blues',turn:'both',sax:'alto',first:'tp'}}};
+const PR_DEF={met:{bpm:60,beats:4,sub:1},warm:{bpm:60,ltNotes:[67,64,60,62,61],ltLen:8,ltListen:true,lsPat:'0',lsReps:10,lsBeats:2,lsDown:false,click:true},jam:{mode:'level',level:1,bpm:66,key:0,feel:'straight',auto:true,click:false,max:1,rounds:0,ear:{n:3,kind:'echo',backing:true,peek:false,hist:[]},trade:{len:4,form:'vamp'},duo:{form:'blues',turn:'both',sax:'alto',first:'tp',phr:'seq',vp:{},guide:false,shuf:false}}};
 const NORMED=new WeakSet();
 function prNorm(){const p=S.pr=S.pr&&typeof S.pr==='object'?S.pr:{};if(!p.log||typeof p.log!=='object')p.log={};
   for(const k in PR_DEF){p[k]=Object.assign(JSON.parse(JSON.stringify(PR_DEF[k])),p[k]||{})}
@@ -207,6 +207,50 @@ const BLUESSC=[0,3,5,7,10];
 const SAXN={alto:'알토 색소폰',tenor:'테너 색소폰'},saxOff=()=>PR.jam.duo.sax==='tenor'?0:7;
 const DUO_T={both:'같이 불기',t4:'4마디씩 번갈아',t2:'2마디씩 번갈아'};
 const who=t=>t==='tp'?'트럼펫':SAXN[PR.jam.duo.sax];
+/* 2026-12-16 프레이즈(트럼펫 쓰인 음, 0 = 도(C4), 12 = 높은 도). 마디 = [[음|null(쉼), 박]...] 4박 */
+const R=null;
+const PHR=[
+  {id:'seq',name:'받은 안내 (시퀀스)',how:'같은 세 음 모양을 한 칸씩 옮겨요.',sc:[7,9,12,14],bars:[[[7,1],[9,1],[12,1],[R,1]],[[9,1],[12,1],[14,1],[R,1]],[[12,1],[9,1],[7,1],[R,1]],[[7,4]],[[9,1],[12,1],[14,1],[R,1]],[[12,1],[9,3]]]},
+  {id:'down',name:'1. 시퀀스 거꾸로',how:'위에서 한 칸씩 내려와 솔에서 쉬어요.',sc:[7,9,12,14],bars:[[[14,1],[12,1],[9,1],[R,1]],[[12,1],[9,1],[7,1],[R,1]],[[9,1],[7,1],[R,2]],[[7,4]]]},
+  {id:'aab',name:'2. 같은 시작, 끝만 바꾸기',how:'두 번 똑같이, 세 번째에 살짝 바꿔요. 블루스 가사 구조.',sc:[7,9,12,14],bars:[[[7,1],[9,1],[12,1],[R,1]],[[7,1],[9,1],[12,1],[R,1]],[[7,1],[9,1],[14,1],[12,1]],[[12,4]]]},
+  {id:'qa',name:'3. 질문-대답',how:'앞 2마디는 높은 레에서 멈추고(질문), 뒤 2마디는 도로 돌아와요(대답).',sc:[7,9,12,14],bars:[[[7,1],[9,1],[12,1],[14,1]],[[14,3],[R,1]],[[14,1],[12,1],[9,1],[7,1]],[[12,4]]]},
+  {id:'rhy',name:'4. 리듬 고정, 음만 바꾸기',how:'한 음을 세 번 짧게 "투투투". 혀치기·박자 연습.',sc:[7,9,12,14],bars:[[[12,1],[12,1],[12,1],[R,1]],[[9,1],[9,1],[9,1],[R,1]],[[7,1],[7,1],[7,1],[R,1]],[[12,4]]]},
+  {id:'riff',name:'5. 블루스 리프',how:'이 2마디를 계속 반복. 코드가 바뀌어도 그대로.',sc:[0,3,5,7],bars:[[[0,1],[3,1],[5,1],[3,1]],[[0,2],[R,2]]]},
+  {id:'long',name:'6. 긴 음 (받쳐 주기)',how:'상대가 움직일 때 길게 받쳐 줘요. 소리 길게 내기 연습도 돼요.',sc:[7,9,12,14],bars:[[[12,4]],[[9,4]],[[7,4]],[[12,4]]]},
+];
+const phrNow=()=>PHR.find(p=>p.id===PR.jam.duo.phr)||PHR[0];
+function nb(sc,n,dir){const i=sc.indexOf(n);if(i<0)return n+dir*2;const j=i+dir;return j>=0&&j<sc.length?sc[j]:sc[i-dir]}
+function splitBeats(k,total){if(k===1)return [total];if(k===2)return total===3?[1,2]:[total/2,total/2];if(k===3)return total===3?[1,1,1]:[total-2,1,1];return total===3?[.5,.5,1,1]:[1.5,.5,1,1]}
+function vars(bar,sc){const ns=bar.filter(e=>e[0]!=null).map(e=>e[0]),out=[],k=ns.length;
+  if(k===1){const n=ns[0],up=nb(sc,n,1),dn=nb(sc,n,-1);
+    out.push({l:'위 음에서 꾸며 내려오기',ev:[[up,.5],[n,3.5]]},{l:'두 번 끊어 불기',ev:[[n,1.5],[R,.5],[n,2]]},{l:'아래 음 갔다 오기',ev:[[n,2],[dn,1],[n,1]]},{l:'짧게 끊고 쉬기',ev:[[n,1],[R,3]]})}
+  else if(k>1){
+    const lb=splitBeats(k,4);out.push({l:'첫 음 길게',ev:ns.map((n,i)=>[n,k===2?2:lb[i]])});
+    out.push({l:'쉬고 들어가기',ev:[[R,1],...ns.map((n,i)=>[n,splitBeats(k,3)[i]])]});
+    out.push({l:'반 박씩 빠르게',ev:[...ns.slice(0,-1).map(n=>[n,.5]),[ns[k-1],4-.5*(k-1)]]});
+    let ri=k-1;out.push({l:'거꾸로',ev:bar.map(e=>e[0]==null?e:[ns[ri--],e[1]])});
+    const last=ns[k-1],prev=ns[k-2],i0=sc.indexOf(last),cand=[i0+1,i0-1,i0+2,i0-2].filter(j=>j>=0&&j<sc.length).map(j=>sc[j]).filter(m=>m!==prev&&m!==last);const alt=cand.length?cand[0]:nb(sc,last,1);let seen=0;out.push({l:'끝 음 바꾸기',ev:bar.map(e=>e[0]==null?e:(++seen===k?[alt,e[1]]:e))});
+  }
+  const key=JSON.stringify(bar),uniq=[];for(const v of out){const s=JSON.stringify(v.ev);if(s!==key&&!uniq.some(u=>JSON.stringify(u.ev)===s))uniq.push(v)}return uniq}
+function phrPick(P){const vp=PR.jam.duo.vp||(PR.jam.duo.vp={});const a=vp[P.id]||[];return P.bars.map((_,i)=>a[i]==null?-1:a[i])}
+function phrBar(P,i){const bar=P.bars[i],pk=phrPick(P)[i];if(pk<0)return bar;const v=vars(bar,P.sc)[pk];return v?v.ev:bar}
+function phrShuffle(P){const vp=PR.jam.duo.vp||(PR.jam.duo.vp={});vp[P.id]=P.bars.map(b=>{const n=vars(b,P.sc).length;return Math.random()<0.35?-1:Math.floor(Math.random()*n)})}
+const pnm=m=>nm(m).replace('높은 ','').replace('낮은 ','');
+function blocks(ev,big){const K=PR.jam.key;return `<div class="pb${big?' big':''}">${ev.map(([o,d])=>o==null?`<span class="r" style="flex:${d}">쉼</span>`:`<span class="${60+K+o>=72?'hi':''}" style="flex:${d}">${pnm(60+K+o)}<small>${fg(60+K+o)}</small></span>`).join('')}</div>`}
+function saxLine(ev){const K=PR.jam.key,so=saxOff();return ev.filter(e=>e[0]!=null).map(e=>pnm(60+K+e[0]+so)).join(' ')}
+function phrIdx(x){const d=PR.jam.duo,L=x.round.cfg.tradeLen,P=phrNow();return (L?x.b%L:x.g)%P.bars.length}
+function previewBar(ev){if(JR)return;ensureAudio().then(()=>{const bs=60/PR.jam.bpm,out=ctx.createGain();out.connect(ctx.destination);let t=ctx.currentTime+0.1;
+  for(let q=0;q<4;q++)softClick(t+q*bs,out);for(const [o,d] of ev){if(o!=null)tone(60+PR.jam.key+o,2,t,d*bs*0.9,0.28,[out]);t+=d*bs}setTimeout(()=>out.disconnect(),(4*bs+1)*1000)})}
+function renderPhr(){const d=PR.jam.duo,P=phrNow(),pk=phrPick(P);
+  return `<div class="card" id="phrCard"><h2>프레이즈 · 마디별 변형</h2>
+  <div class="opts">${PHR.map(p=>`<button class="chip ${p.id===P.id?'on':''}" data-ph="${p.id}">${esc(p.name)}</button>`).join('')}</div>
+  <div class="hint">${esc(P.how)} 트럼펫 기준, 점 찍힌 음 = 높은 음, 작은 숫자 = 운지. 변형을 누르면 그 마디가 그걸로 바뀌고 한 번 들려줘요.</div>
+  <div class="opts"><button class="chip" data-pshuf="1">섞기</button><button class="chip" data-preset="1">기본으로</button>
+    <button class="chip ${d.shuf?'on':''}" data-pauto="1">판마다 섞기 ${d.shuf?'켬':'끔'}</button><button class="chip ${d.guide?'on':''}" data-pguide="1">앱이 같이 불기 ${d.guide?'켬':'끔'}</button></div>
+  ${P.bars.map((bar,i)=>{const vs=vars(bar,P.sc);return `<div class="pbar"><div class="ph"><b>${i+1}마디</b> <span class="mute">알토: ${esc(saxLine(phrBar(P,i)))}</span></div>
+    <button class="pv ${pk[i]<0?'on':''}" data-pv="${i}:-1"><em>기본</em>${blocks(bar)}</button>
+    ${vs.map((v,j)=>`<button class="pv ${pk[i]===j?'on':''}" data-pv="${i}:${j}"><em>${esc(v.l)}</em>${blocks(v.ev)}</button>`).join('')}</div>`}).join('')}
+  </div>`}
 function cfgNow(){const j=PR.jam;
   if(j.mode==='ear'){const e=j.ear,echo=e.kind!=='qa';return {key:'ear',label:`듣고 따라하기 · ${e.n}음 · ${echo?'똑같이':'질문-대답'}`,notes:EAR_POOL[e.n],type:echo?'echo':'qa',form:'vamp',simple:e.n<=3,noBacking:!e.backing,round:4,
     how:echo?'앱이 2마디 부르면, 다음 2마디에 똑같이. 내 차례가 끝나면 앱이 분 음과 내가 분 음을 나란히 보여 줘요.':'앱이 2마디 질문 → 내가 2마디 대답. 앱의 마지막 음에서 시작하면 자연스러워요.'}}
@@ -269,10 +313,11 @@ function jamStop(){const r=JR;if(!r)return;JR=null;clearInterval(r.timer);try{r.
 function jamSched(){const r=JR;if(!r)return;
   while(r.next<ctx.currentTime+0.3){
     if(r.rb>=r.round.n){ // 한 판 끝 → 평가·난이도 조절 → 다음 판
+      if(r.round.cfg.type==='duo'&&PR.jam.duo.shuf){phrShuffle(phrNow());save();const pc=$('#phrCard');if(pc)pc.outerHTML=renderPhr()}
       evalRound(r.round);r.rounds.push(r.round);adapt();r.ri++;r.round=roundPlan(cfgNow(),r.ri);r.rb=0;if(r.msg)renderJam();else renderJamResults();
     }
     const bs=60/PR.jam.bpm,T=r.next,rd=r.round,cfg=rd.cfg,b=r.rb;
-    r.barT.push({T,bs,round:rd,b});if(r.barT.length>40)r.barT.shift();
+    r.barT.push({T,bs,round:rd,b,g:r.bar});if(r.barT.length>40)r.barT.shift();
     const swing=PR.jam.feel==='swing',off=swing?bs*2/3:bs/2;
     const rootC=34+PR.jam.key+chordOf(cfg,b); // 콘서트 근음(베이스 옥타브) = 쓰인 음 −2 −24
     const pat=(r.bar%2===0)?[0,4,7,9]:[10,9,7,4];
@@ -286,6 +331,7 @@ function jamSched(){const r=JR;if(!r)return;
       if(PR.jam.click||cfg.noBacking)click(t,q===0,r.out);
     }
     if(!cfg.noBacking&&swing&&r.bar%2===1)comp([rootC+28,rootC+34,rootC+38],T+3*bs+off,bs*0.4,r.out);
+    if(cfg.type==='duo'&&PR.jam.duo.guide&&rd.turns[b]!=='sx'){const P=phrNow(),i=phrIdx({round:rd,b,g:r.bar});let t=T;for(const [o,d] of phrBar(P,i)){if(o!=null)tone(60+PR.jam.key+o,2,t,d*bs*0.9,0.22,[r.out]);t+=d*bs}}
     const call=rd.calls[b];
     if(call)call.forEach(n=>{const t=T+n.bar*4*bs+(swing?Math.floor(n.s/2)*bs+(n.s%2?off:0):n.s*bs/2);tone(n.m,2,t,n.d*bs/2*0.9,0.3,[r.out])});
     r.next+=4*bs;r.bar++;r.rb++;
@@ -369,6 +415,9 @@ function paintDuoLive(x,rd,cfg,t,beat){const tn=$('#jTurn');
   tn.textContent=t==='both'?'같이 불어요 · 반주는 안 멈춰요':`${who(t)} 차례 · ${left}마디${left===1&&nx!==t?` → 다음 ${who(nx)}`:''}`;
   $('#jBar').textContent=`${x.b+1}/${rd.n}마디 · ${cfg.label} · 템포 ${Math.round(60/x.bs)}`;
   const k=`${cfg.form}:${chordOf(cfg,x.b)}:${PR.jam.duo.sax}`,el=$('#jNotes');if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML=duoBoard(cfg,x.b)}
+  const P=phrNow(),pi=phrIdx(x),pe=$('#jPhr');
+  if(pe&&pe.dataset.k!==`${x.g}:${P.id}`){pe.dataset.k=`${x.g}:${P.id}`;const ni=(pi+1)%P.bars.length,ev=phrBar(P,pi);
+    pe.innerHTML=`<div class="ph"><b>프레이즈 ${pi+1}/${P.bars.length}마디</b> <span class="mute">${esc(P.name)}</span></div>${blocks(ev,true)}<div class="mute" style="text-align:center">알토: ${esc(saxLine(ev))}</div><div class="ph mute" style="margin-top:4px">다음</div>${blocks(phrBar(P,ni))}`}
   $('#jLive').textContent='';
   $('#jBeats').querySelectorAll('i').forEach((el,i)=>{el.classList.toggle('on',i===beat);el.classList.toggle('acc',i===0)});
 }
@@ -411,6 +460,7 @@ function renderJam(){
     <div class="sub" id="jBar">${run?'':esc(cfg.how)}</div>
     <div class="beats" id="jBeats"><i></i><i></i><i></i><i></i></div>
     <div class="chipsN" id="jNotes">${run?'':cfg.type==='duo'?duoBoard(cfg,0):cfg.notes.map(n=>60+K+n).map(m=>`<span>${nm(m).replace('높은 ','')}<small>${fg(m)}</small></span>`).join('')}</div>
+    ${cfg.type==='duo'?`<div id="jPhr">${run?'':`<div class="ph"><b>프레이즈</b> <span class="mute">${esc(phrNow().name)}</span></div>${blocks(phrBar(phrNow(),0),true)}`}</div>`:''}
     <div class="sub" id="jLive" style="font-weight:600;color:var(--ink)"></div>
     <div class="sub" id="jMsg" style="color:var(--acc);font-weight:600">${run&&JR.msg?esc(JR.msg):''}</div>
     <div class="row" style="margin-top:8px">
@@ -426,6 +476,7 @@ function renderJam(){
     </div>
   </div>
   <div class="card"><h2>이번 연습</h2><div id="jRes"></div></div>
+  ${j.mode==='duo'?renderPhr():''}
   ${modeCard}
   <p class="mute">${j.mode==='duo'?'합주는 마이크를 안 써요. 블루투스 스피커에 연결하면 둘이 같이 들을 수 있어요.':BT.on?'블루투스 모드: 반주는 블루투스로 나오고, 마이크 측정·자동 난이도는 쉬어요. 측정하려면 블루투스를 끄고 유선 이어폰이나 폰 스피커로.':'유선 이어폰을 끼면 반주 소리를 내 소리로 잘못 듣는 일이 줄어요. 블루투스 이어폰·스피커로 들으려면 \'블루투스\'를 켜 주세요(마이크를 켜 두면 아이폰이 소리를 블루투스로 안 보내요). 판정이 틀리면 결과 옆 버튼으로 고쳐 주세요.'}</p>`;
   if(run)renderJamResults();else{const e=$('#jRes');const last=DAY().jam.slice(-1)[0];e.innerHTML=last?`<p class="mute">오늘 마지막: ${esc(last.label||`${last.level}단계`)} · ${last.rounds}판 중 ${last.good}판 좋음 · 템포 ${last.bpm}</p>`:'<p class="mute">▶ 시작을 누르면 4박 세고 시작해요.</p>'}
@@ -438,6 +489,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('#paneJam button
     if(rd.cfg.key==='ear'){const h=j.ear.hist||[];if(h.length)h[h.length-1]=rd.good?1:0}save();renderJamResults()}return}
   if(d.en){j.ear.n=+d.en;nextRound(`음 ${j.ear.n}개`)}else if(d.ek){j.ear.kind=d.ek;nextRound(d.ek==='qa'?'질문-대답':'똑같이 따라')}else if(d.eb){j.ear.backing=!j.ear.backing;nextRound(j.ear.backing?'반주 켬':'반주 끔')}else if(d.ep){j.ear.peek=!j.ear.peek}
   else if(d.df){j.duo.form=d.df;nextRound(d.df==='blues'?'블루스 12마디':'한 코드 반복')}else if(d.dt){j.duo.turn=d.dt;nextRound(DUO_T[d.dt])}else if(d.d1){j.duo.first=d.d1;nextRound(`${d.d1==='sx'?'색소폰':'트럼펫'} 먼저`)}else if(d.ds){j.duo.sax=d.ds;if(JR){const e=$('#jNotes');if(e)e.dataset.k=''}}
+  else if(d.ph){j.duo.phr=d.ph;const pe=$('#jPhr');if(pe)pe.dataset.k=''}
+  else if(d.pv){const [bi,vi]=d.pv.split(':').map(Number),P=phrNow(),a=phrPick(P);a[bi]=vi;j.duo.vp[P.id]=a;const pe=$('#jPhr');if(pe)pe.dataset.k='';previewBar(phrBar(P,bi))}
+  else if(d.pshuf){phrShuffle(phrNow());const pe=$('#jPhr');if(pe)pe.dataset.k=''}else if(d.preset){delete j.duo.vp[phrNow().id];const pe=$('#jPhr');if(pe)pe.dataset.k=''}
+  else if(d.pauto){j.duo.shuf=!j.duo.shuf}else if(d.pguide){j.duo.guide=!j.duo.guide}
   else if(d.tl){j.trade.len=+d.tl;nextRound(`${j.trade.len}마디씩`)}else if(d.tf){j.trade.form=d.tf;nextRound(d.tf==='blues'?'블루스 12마디':'한 코드 반복')}
   else if(k==='go'){jamStart();return}else if(k==='stop'){jamStop();return}
   else if(k==='bpm-')j.bpm=Math.max(40,j.bpm-6);else if(k==='bpm+')j.bpm=Math.min(180,j.bpm+6);
@@ -537,6 +592,6 @@ const _showPage=window.showPage;
 window.showPage=function(p,c){if(p==='play'){if(WR)warmStop(false);if(JR)jamStop()}_showPage(p,c)};
 const hdr=document.querySelector('header');const setH=()=>document.documentElement.style.setProperty('--hdrH',hdr.offsetHeight+'px');setH();addEventListener('resize',setH);
 paintMet();
-window.__pr={PR,LV,stopAll,renderJam,warmStart,warmStop,jamStart,jamStop,metStart,metStop,get WR(){return WR},get JR(){return JR},roundPlan,evalRound,notesOf,lcs,renderLog};
+window.__pr={PR,LV,stopAll,renderJam,PHR,vars,warmStart,warmStop,jamStart,jamStop,metStart,metStop,get WR(){return WR},get JR(){return JR},roundPlan,evalRound,notesOf,lcs,renderLog};
 if(EXT[S.tab])window.renderHome();
 })();

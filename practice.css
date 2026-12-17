@@ -71,3 +71,16 @@ textarea.diary{width:100%;min-height:120px;font:inherit;padding:10px;border:1px 
 .duo{width:100%}
 .duo .dl{text-align:center;margin-top:6px;font-size:15px}
 .chipsN.sx span{border-color:#c9a24a;background:#fffaf0}
+/* 2026-12-16 프레이즈 · 마디별 변형 */
+.pb{display:flex;gap:3px;width:100%;margin:4px 0}
+.pb span{border:1px solid var(--line);border-radius:8px;background:#fff;text-align:center;font-weight:600;font-size:14px;padding:4px 0;min-width:0;position:relative}
+.pb span small{display:block;font-weight:400;color:var(--mute);font-size:11px}
+.pb span.hi::before{content:'•';position:absolute;top:-3px;left:50%;transform:translateX(-50%);font-size:12px;line-height:1;color:var(--acc)}
+.pb span.r{background:#f3f2ee;color:var(--mute);font-weight:400}
+.pb.big span{font-size:20px;padding:8px 0}
+.pbar{border-top:1px solid var(--line);padding:8px 0}
+.pbar .ph,#jPhr .ph{font-size:14px;margin-bottom:2px}
+.pv{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:4px 6px;margin:2px 0}
+.pv em{font-style:normal;font-size:12px;color:var(--mute)}
+.pv.on{border-color:var(--acc);background:#eef6f2}
+#jPhr{margin:6px 0}
