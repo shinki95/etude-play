@@ -201,7 +201,7 @@ const LV=[
 ];
 const EAR_N=[1,2,3,5,6],EAR_POOL={1:[0],2:[0,2],3:[0,2,4],5:PENTA,6:[...PENTA,12]};
 const TRADE_L=[4,2,1];
-const MODES=[['level','단계 연습'],['ear','듣고 따라하기'],['trade','주고받기'],['duo','합주']];
+const MODES=[['level','단계 연습'],['ear','듣고 따라하기'],['trade','주고받기'],['duo','합주'],['yt','유튜브 반주']];
 /* 합주: 반주만 계속, 마이크·채점 없음. 같은 소리 기준 알토(Eb)는 트럼펫(Bb) 쓰인 음 +7, 테너(Bb)는 같은 음 이름 */
 const BLUESSC=[0,3,5,7,10];
 const SAXN={alto:'알토 색소폰',tenor:'테너 색소폰'},saxOff=()=>PR.jam.duo.sax==='tenor'?0:7;
@@ -407,7 +407,8 @@ function paintJamLive(x,p,cin,beat){
 }
 function duoChips(cfg,bar,off,fing){const K=PR.jam.key;return cfg.notes.map(n=>60+K+n+off).map(m=>`<span>${nm(m).replace('높은 ','').replace('낮은 ','')}${fing?`<small>${fg(m-off)}</small>`:''}</span>`).join('')}
 function duoBoard(cfg,bar){const K=PR.jam.key,ch=chordOf(cfg,bar),so=saxOff(),sn=SAXN[PR.jam.duo.sax];
-  return `<div class="duo"><div class="dl"><b>트럼펫</b> <span class="mute">코드 ${PCN[(60+K+ch)%12]}7</span></div><div class="chipsN">${duoChips(cfg,bar,0,true)}</div>
+  const fl=window.JAMH?window.JAMH.line((60+K+ch)%12,'7'):'';
+  return `<div class="duo"><div class="dl"><b>트럼펫</b> <span class="mute">코드 ${PCN[(60+K+ch)%12]}7</span></div><div class="chipsN">${duoChips(cfg,bar,0,true)}</div>${fl}
   <div class="dl"><b>${sn}</b> <span class="mute">코드 ${PCN[(60+K+ch+so)%12]}7</span></div><div class="chipsN sx">${duoChips(cfg,bar,so,false)}</div></div>`}
 function paintDuoLive(x,rd,cfg,t,beat){const tn=$('#jTurn');
   tn.className='turn '+(t==='both'?'both':t==='tp'?'me':'app');
@@ -433,7 +434,9 @@ function renderJamResults(){const el=$('#jRes');if(!el||!JR)return;
 function earRate(){const h=(PR.jam.ear.hist||[]).slice(-10);return h.length?{n:h.length,ok:h.reduce((a,b)=>a+b,0)}:null}
 function renderJam(){
   const el=$('#paneJam');if(!el||el.classList.contains('hide'))return;const j=PR.jam,run=!!JR,cfg=cfgNow(),K=j.key;
-  const modeSeg=`<div class="seg" style="grid-template-columns:repeat(4,1fr);margin-bottom:10px">${MODES.map(([k,l])=>`<button class="${j.mode===k?'on':''}" data-mode="${k}">${l}</button>`).join('')}</div>`;
+  const modeSeg=`<div class="seg" style="grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px">${MODES.map(([k,l])=>`<button class="${j.mode===k?'on':''}" data-mode="${k}">${l}</button>`).join('')}</div>`;
+  if(j.mode==='yt'){if(window.renderJamYT)window.renderJamYT(el,modeSeg);else el.innerHTML=modeSeg+'<p class="mute">불러오는 중…</p>';return}
+  if(window.ytPause)window.ytPause();
   let modeCard='';
   if(j.mode==='level')modeCard=`<div class="card"><h2>단계 <span class="mute" style="font-weight:400">지금 ${j.level} · 최고 ${j.max}</span></h2>
     ${LV.map((l,i)=>`<div class="lvl ${i+1===j.level?'on':''} ${i+1<j.max&&i+1!==j.level?'done':''}"><span class="n">${i+1}</span><div class="t"><b>${l.name}</b><span class="mute">${esc(l.how)}</span></div><button class="chip" data-lv="${i+1}">${i+1===j.level?'지금':'이걸로'}</button></div>`).join('')}</div>`;
@@ -509,7 +512,7 @@ function daySummary(d){const x=PR.log[d]||{};const out=[];
   (x.warm||[]).forEach(w=>out.push(w.kind==='lt'?`롱톤 (템포 ${w.bpm}): ${ltLine(w)}`:`립 슬러 ${w.pat==='all'?'7개 운지':LS_PATS[w.pat].map(m=>PCN[((m%12)+12)%12]).join('-')} ${w.beats===1?'1박':'2박'}: ${lsLine(w)}`));
   const pl={};(x.play||[]).forEach(p=>{const k=p.title;(pl[k]=pl[k]||{n:0,best:0,bpm:0,song:p.song,test:null}).n++;pl[k].best=Math.max(pl[k].best,p.acc);pl[k].bpm=Math.max(pl[k].bpm,p.bpm);if(p.test)pl[k].test=p.acc});
   for(const k in pl){const p=pl[k];out.push(`${p.song?'곡':'교재'} ${esc(k)}: ${p.n}번, 최고 ${p.best}% (템포 ${p.bpm}까지)${p.test!=null?` · 테스트 ${p.test}%`:''}`)}
-  (x.jam||[]).forEach(j=>out.push(`잼 ${esc(j.label||j.level+'단계')} ${j.min}분: ${j.rounds}판 중 ${j.good}판 좋음 · 템포 ${j.bpm}`));
+  (x.jam||[]).forEach(j=>out.push(j.yt?`잼 ${esc(j.label)} ${j.min}분: ${j.rounds}바퀴${j.pass?' · 통과한 단계':''} · 템포 ${j.bpm}`:`잼 ${esc(j.label||j.level+'단계')} ${j.min}분: ${j.rounds}판 중 ${j.good}판 좋음 · 템포 ${j.bpm}`));
   return out}
 function renderLog(){
   const el=$('#paneLog');if(!el||el.classList.contains('hide'))return;
