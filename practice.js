@@ -512,7 +512,7 @@ function daySummary(d){const x=PR.log[d]||{};const out=[];
   (x.warm||[]).forEach(w=>out.push(w.kind==='lt'?`롱톤 (템포 ${w.bpm}): ${ltLine(w)}`:`립 슬러 ${w.pat==='all'?'7개 운지':LS_PATS[w.pat].map(m=>PCN[((m%12)+12)%12]).join('-')} ${w.beats===1?'1박':'2박'}: ${lsLine(w)}`));
   const pl={};(x.play||[]).forEach(p=>{const k=p.title;(pl[k]=pl[k]||{n:0,best:0,bpm:0,song:p.song,test:null}).n++;pl[k].best=Math.max(pl[k].best,p.acc);pl[k].bpm=Math.max(pl[k].bpm,p.bpm);if(p.test)pl[k].test=p.acc});
   for(const k in pl){const p=pl[k];out.push(`${p.song?'곡':'교재'} ${esc(k)}: ${p.n}번, 최고 ${p.best}% (템포 ${p.bpm}까지)${p.test!=null?` · 테스트 ${p.test}%`:''}`)}
-  (x.jam||[]).forEach(j=>out.push(j.yt?`잼 ${esc(j.label)} ${j.min}분: ${j.rounds}바퀴${j.pass?' · 통과한 단계':''} · 템포 ${j.bpm}`:`잼 ${esc(j.label||j.level+'단계')} ${j.min}분: ${j.rounds}판 중 ${j.good}판 좋음 · 템포 ${j.bpm}`));
+  (x.jam||[]).forEach(j=>out.push(j.yt?`잼 ${esc(j.label)} ${j.min}분: ${j.rounds}바퀴${j.ph?` · 프레이즈 ${j.ph}개(모양 ${j.uniq}가지)`:''}${j.pass?' · 통과한 단계':''} · 템포 ${j.bpm}`:`잼 ${esc(j.label||j.level+'단계')} ${j.min}분: ${j.rounds}판 중 ${j.good}판 좋음 · 템포 ${j.bpm}`));
   return out}
 function renderLog(){
   const el=$('#paneLog');if(!el||el.classList.contains('hide'))return;
