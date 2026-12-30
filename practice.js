@@ -434,6 +434,7 @@ function renderJamResults(){const el=$('#jRes');if(!el||!JR)return;
 function earRate(){const h=(PR.jam.ear.hist||[]).slice(-10);return h.length?{n:h.length,ok:h.reduce((a,b)=>a+b,0)}:null}
 function renderJam(){
   const el=$('#paneJam');if(!el||el.classList.contains('hide'))return;const j=PR.jam,run=!!JR,cfg=cfgNow(),K=j.key;
+  if(j.mode!=='yt'){j.mode='yt';save()} // 2026-12-29 잼 탭은 유튜브 반주 따라 불기 하나만 (사장님: 버튼·단계 정리)
   const modeSeg=`<div class="seg" style="grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px">${MODES.map(([k,l])=>`<button class="${j.mode===k?'on':''}" data-mode="${k}">${l}</button>`).join('')}</div>`;
   if(j.mode==='yt'){if(window.renderJamYT)window.renderJamYT(el,modeSeg);else el.innerHTML=modeSeg+'<p class="mute">불러오는 중…</p>';return}
   if(window.ytPause)window.ytPause();

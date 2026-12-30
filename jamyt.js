@@ -83,30 +83,9 @@ const TR=[
   {id:'summer',s:'Summertime',vid:'T9VEzfPc-RU',g:'tune',ttl:'Summertime Dm (90, 느린 스윙)',by:'Andi Sagmeister',bpm:90.872,t0:5.66,form:['Dm7|G7','Em7b5|A7','Dm7','Dm6','Gm7','Gm7','Em7b5|Bb7','A7','Dm7|G7','Em7b5|A7','Dm7','Gm7|C7','Fmaj7','Em7b5|A7','Dm7','Em7b5|A7'],tonic:'Dm',ok:'mid',note:'16마디. 코드는 베이스로 읽은 값이라 일부 추정. 트럼펫으로는 미 마이너.'},
   {id:'flyme',s:'Fly Me to the Moon',vid:'hst2N9sxY0Q',g:'tune',ttl:'Fly Me to the Moon (120, 스윙)',by:'BBsound',bpm:119.862,t0:3.74,form:['Am7','Dm7','G7','Cmaj7|C7','Fmaj7','Bm7b5','E7','Am7|A7','Dm7','G7','Cmaj7','Em7|A7','Dm7','G7','Cmaj7','Bm7b5|E7','Am7','Dm7','G7','Cmaj7|C7','Fmaj7','Bm7b5','E7','Am7|A7','Dm7','G7','Em7','A7','Dm7','G7','Cmaj7','Bm7b5|E7'],tonic:'C',ok:'mid',note:'내 연습곡. 트럼펫으로는 레 장조(곡 탭의 D장조 악보와 같은 키). 빠르니 맨 나중에. 사람이 친 반주라 템포가 조금 흔들리면 "지금 1마디"로 다시 맞춰요.'},
 ];
-/* 단계 사다리: pat = 마디마다 1 불기 / 0 쉬기 (폼 1마디부터 반복), pool = 첫 음 고르는 법 */
-const ST=[
-  {n:1,name:'듣기 · 코드 바뀌는 곳',pat:[0],pool:'none',how:'불지 말고 한 바퀴 들어요. 화면 코드가 바뀌는 마디 첫 박에 고개를 끄덕여요.',pass:'눈 감고도 코드 바뀌는 곳을 다 맞히면',tr:['chicken','popbb','cliffbb']},
-  {n:2,name:'근음 하나 · 4박 길게',pat:[1,0],pool:'root',how:'불기 마디 첫 박에 화면의 근음을 4박 길게. 쉬는 마디엔 숨 쉬고 다음 음 운지 준비.',pass:'두 바퀴 연속 첫 박에 맞춰 들어가면',tr:['chicken','popbb','cliffbb']},
-  {n:3,name:'3음 하나 · 코드 색깔',pat:[1,0],pool:'third',how:'근음 대신 3음. 같은 반주가 밝게(장조)·어둡게(단조) 들리는 음이에요.',pass:'두 바퀴 연속, 3음이 반주랑 안 부딪히면',tr:['popbb','popc','cliffbb']},
-  {n:4,name:'코드음 2~3개',pat:[1,0],pool:'chord',how:'첫 음은 3음이나 근음, 나머지는 화면의 코드음(1·3·5·7) 아무거나 2~3개.',pass:'두 바퀴 연속 코드음만으로 말이 되면',tr:['popbb','cliffbb','gmin']},
-  {n:5,name:'1마디 말하고 3마디 듣기',pat:[1,0,0,0],pool:'chord',how:'3~4음짜리 한 마디. 첫 음은 코드음, 사이 음은 음계 음. 3마디는 듣기만.',pass:'두 바퀴 연속 첫 음이 코드음에 닿으면',tr:['cliffbb','tcdg','gmin']},
-  {n:6,name:'2마디 말하고 2마디 듣기',pat:[1,1,0,0],pool:'chord',how:'두 마디로 늘려요. 둘째 마디 끝 음은 다음 코드의 닿을 음(→ 표시)으로.',pass:'두 바퀴 연속, 끝 음이 다음 코드에 닿으면',tr:['tcdg','cmin','iivi']},
-  {n:7,name:'프레이즈 얹기 (합주 탭 7개)',pat:[1,1,0,0],pool:'phr',how:'합주 탭에서 고른 프레이즈(받은 안내·질문-대답 등)를 이 반주 키로 옮겨 보여 줘요.',pass:'고른 프레이즈를 두 바퀴 끊지 않고',tr:['popbb','tcdg','iivi']},
-  {n:8,name:'4마디 말하고 4마디 듣기',pat:[1,1,1,1,0,0,0,0],pool:'chord',how:'4마디 질문 → 4마디 쉬기. 색소폰이랑 하면 쉬는 4마디가 색소폰 차례.',pass:'두 바퀴 연속 4마디를 끝까지 이으면',tr:['tcdg','quist','iivibos']},
-  {n:9,name:'3마디 불고 1마디 숨',pat:[1,1,1,0],pool:'chord',how:'쉬는 곳을 줄여요. 4마디째는 숨 쉬고 다음 첫 음 준비.',pass:'두 바퀴 연속 숨 마디에서만 쉬면',tr:['quist','fblues','bluebossa']},
-  {n:10,name:'한 바퀴 다 · 내가 정하기',pat:[1],pool:'chord',how:'쉬는 곳은 내가 정해요. 한 바퀴(12·16·32마디) 끊지 않고, 끝은 으뜸음으로.',pass:'곡 한 바퀴를 끊지 않고 끝내면',tr:['bluebossa','autumn','summer']},
-];
-const MAP=[
-  ['귀 열기','1','코드 바뀌는 곳 듣기','한 코드 → 4코드 → 블루스'],
-  ['한 음으로 들어가기','2–3','근음 → 3음, 첫 박에 정확히','한 코드 · 4코드 · 느린 블루스'],
-  ['코드음으로 말하기','4–5','코드음 2~3개, 1마디 말하고 3마디 듣기','4코드 · 블루스 · 마이너'],
-  ['프레이즈 늘리기','6–8','2마디 → 프레이즈 7개 → 4마디, 끝 음은 다음 코드에','블루스 · 투파이브'],
-  ['한 바퀴 이어 가기','9–10','쉬는 곳 줄이기 → 곡 한 바퀴','재즈 블루스 · Blue Bossa · Autumn Leaves · Summertime'],
-];
-const Y=()=>{const j=P().jam;if(!j.yt||typeof j.yt!=='object')j.yt={};const y=j.yt;y.tr=y.tr||'chicken';y.step=y.step||1;y.pass=y.pass||{};y.adj=y.adj||{};y.custom=y.custom||[];if(y.cue==null)y.cue=true;if(y.duo==null)y.duo=false;y.max=Math.max(y.max||1,y.step);return y};
+const Y=()=>{const j=P().jam;if(!j.yt||typeof j.yt!=='object')j.yt={};const y=j.yt;if(!y.v2){y.v2=1;if(!y.tr||y.tr==='chicken')y.tr='cliffbb'}y.tr=y.tr||'cliffbb';y.step=y.step||1;y.pass=y.pass||{};y.adj=y.adj||{};y.custom=y.custom||[];if(y.cue==null)y.cue=true;if(y.duo==null)y.duo=false;y.max=Math.max(y.max||1,y.step);return y};
 const allTr=()=>TR.concat(Y().custom||[]);
 const trNow=()=>allTr().find(t=>t.id===Y().tr)||TR[0];
-const stNow=()=>ST[Math.min(ST.length,Math.max(1,Y().step))-1];
 const bars=tr=>tr.form.map(b=>String(b).split('|').map(chord).filter(Boolean));
 const barSec=tr=>60/tr.bpm*(tr.beats||4);
 const t0Of=tr=>tr.t0+(Y().adj[tr.id]||0);
@@ -134,88 +113,81 @@ function posAt(tr,vt){const bs=barSec(tr),bpb=tr.beats||4,t=vt-(BT.on?BTLAG:0)-t
 function startLoop(){if(RAF)return;paintBtns();RAF=setInterval(()=>{if(!document.contains($('#ytRoot'))||!playing()){clearInterval(RAF);RAF=0;if(MIC.notes.length)phraseEnd(trNow());paintLive();paintBtns();return}paintLive();const vt=vtime();if(vt!=null)micFeed(trNow(),vt)},40)}
 function logRun(){const r=RUNLOG;RUNLOG=null;if(!r)return;const sec=(Date.now()-r.t)/1000;if(sec<20)return;const tr=TR.concat(Y().custom).find(t=>t.id===r.tr)||trNow();const L=tr.form.length;
   const k=today();const PRx=P();const d=PRx.log[k]||(PRx.log[k]={warm:[],jam:[],play:[],note:'',lip:null});d.jam=d.jam||[];
-  d.jam.push({t:Date.now(),mode:'yt',yt:true,label:`유튜브 반주 ${r.st}단계 · ${tr.ttl}`,min:Math.round(sec/60*10)/10,bpm:Math.round(tr.bpm),rounds:Math.floor(r.bars.size/L),good:0,step:r.st,pass:!!Y().pass[r.st],ph:r.ph||0,uniq:r.sigs?r.sigs.size:0});save()}
+  d.jam.push({t:Date.now(),mode:'yt',yt:true,label:`따라 불기 · ${tr.ttl}`,min:Math.round(sec/60*10)/10,bpm:Math.round(tr.bpm),rounds:Math.floor(r.bars.size/L),good:0,step:0,pass:false,ph:r.ph||0,uniq:r.sigs?r.sigs.size:0});save()}
 
-/* ---------- 지금 마디 정보 ---------- */
-function barInfo(tr,abs){const B=bars(tr),L=B.length,fi=((abs%L)+L)%L,st=stNow(),pat=st.pat,play=pat[((abs%pat.length)+pat.length)%pat.length]===1;
-  return {fi,L,B,cur:B[fi],next:B[(fi+1)%L],play,st}}
+
+/* ---------- 따라 불기 악보 (2026-12-29 사장님 "프레이즈 뭘 해야 할지 헷갈림, 마디별 음·박자를 그냥 제시"):
+   2마디 불고 2마디 쉬기. 질문 = 3·5·7 올라감 / 5·3 내려옴, 같은 모양을 코드 따라 옮김.
+   대답 = 1·3·5 올라감 / 5·3·1·7 내려옴 → 다음 코드 3음에 4박 앉기. 반주가 8마디보다 짧으면 질문+대답 8마디로 돌림. ---------- */
+const PAT={
+  qa:[[3,'near',1],[5,'up',1],[7,'up',2]],
+  qb:[[5,'near',1],[3,'down',2],[0,'',1]],
+  aa:[[1,'near',1],[3,'up',1],[5,'up',2]],
+  ab:[[5,'near',1],[3,'down',1],[1,'down',1],[7,'down',1]],
+  ac:[[3,'near',4]],
+  rest:[[0,'',4]]};
+function degTone(c,deg,dir){const t=ct(c);let x=t.find(z=>z.deg===deg);if(!x&&deg===7)x=dir==='down'?t.find(z=>z.deg===5):(t.find(z=>z.deg===6)||t[0]);return x||t[0]}
+function pickM(pc,prev,dir){let best=null;for(let m=55;m<=79;m++){if(((m%12)+12)%12!==pc)continue;if(dir==='up'&&m<=prev)continue;if(dir==='down'&&m>=prev)continue;const d=Math.abs(m-prev)+(m>76?2:0);if(!best||d<best.d)best={m,d}}return best?best.m:place(pc,prev)}
+const chordAt=(bar,b)=>bar.length>1&&b>=2?bar[1]:bar[0];
+const SHC={};
+function sheetOf(tr){const key=tr.id+':'+tr.form.join(',');if(SHC[key])return SHC[key];
+  const B=bars(tr),L=B.length,S=L<8?L*Math.ceil(8/L):L,nb=Math.ceil(S/4);let prev=67;const out=[];
+  for(let i=0;i<S;i++){const bar=B[i%L],blk=Math.floor(i/4),pos=i%4,ans=blk===nb-1||(S!==12&&blk%2===1);
+    const kind=ans?(['aa','ab','ac','rest'][pos]):(['qa','qb','rest','rest'][pos]);
+    let beat=0;const notes=PAT[kind].map(([deg,dir,len])=>{const n={b:beat,len};beat+=len;if(!deg){n.rest=true;return n}
+      const x=degTone(chordAt(bar,n.b),deg,dir);const m=pickM(x.pc,prev,dir);prev=m;return Object.assign(n,{m,name:x.name,role:x.role})});
+    out.push({i,bar,play:kind!=='rest',kind,notes,tag:kind==='qa'?'질문':kind==='aa'?'대답':''})}
+  return SHC[key]=out}
+const sIdx=(tr,abs)=>{const S=sheetOf(tr).length;return ((abs%S)+S)%S};
+function barInfo(tr,abs){const B=bars(tr),L=B.length,fi=((abs%L)+L)%L,sh=sheetOf(tr),si=sIdx(tr,abs);return {fi,L,B,cur:B[fi],next:B[(fi+1)%L],play:sh[si].play,sb:sh[si],si,S:sh.length}}
 function halfChord(cur,frac){return cur.length>1&&frac>=0.5?cur[1]:cur[0]}
-function chipsHTML(c,hit,showScale){const t=ct(c);return `<div class="chipsN">${t.map(x=>{const m=place(x.pc,hit?hit.m:67);return `<span class="${hit&&x.pc===hit.pc?'hit':''}">${esc(x.name)}<small>${esc(x.role)} · ${fg(m)}</small></span>`}).join('')}</div>${showScale?`<div class="hint" style="text-align:center">사이 음(음계): ${sc(c).map(x=>esc(x.name)).join(' ')}</div>`:''}`}
-/* 프레이즈(합주 탭) 를 이 반주 으뜸음으로 옮김: 장조·도미넌트 = 으뜸음, 단조 = 나란한조(단3도 위) */
-function phrShift(tr){const t=tonicW(tr);const base=t.minor?(t.pc+3)%12:t.pc;let s=base>6?base-12:base;return s}
-function phrHTML(tr,abs){const pr=window.__pr;if(!pr||!pr.PHR)return '';const PHR=pr.PHR,d=P().jam.duo,Pp=PHR.find(p=>p.id===d.phr)||PHR[0];
-  const st=stNow(),pat=st.pat;let k=0,i=abs;while(k<64&&pat[((i-1)%pat.length+pat.length)%pat.length]===1){i--;k++} // 이번 불기 덩어리 안에서 몇 번째 마디
-  const pi=k%Pp.bars.length,bar=Pp.bars[pi];let sh=phrShift(tr);const ns=Pp.bars.flat().filter(e=>e[0]!=null).map(e=>60+e[0]);if(Math.max(...ns)+sh>77&&Math.min(...ns)+sh-12>=55)sh-=12;else if(Math.min(...ns)+sh<55)sh+=12;
-  return `<div class="ph" style="font-size:14px"><b>프레이즈 ${pi+1}/${Pp.bars.length}마디</b> <span class="mute">${esc(Pp.name)}</span></div><div class="pb big">${bar.map(([o,du])=>o==null?`<span class="r" style="flex:${du}">쉼</span>`:`<span class="${60+o+sh>=72?'hi':''}" style="flex:${du}">${esc(pnm(60+o+sh))}<small>${fg(60+o+sh)}</small></span>`).join('')}</div>`}
-const PCN=['도','도♯','레','미♭','미','파','파♯','솔','라♭','라','시♭','시'];
-const pnm=m=>PCN[((m%12)+12)%12];
+const noteNm=n=>hiLo(n.m,n.name);
+function notesHTML(sb,beat,big){return `<div class="jn${big?' big':''}">${sb.notes.map(n=>{const on=beat!=null&&beat>=n.b&&beat<n.b+n.len;
+  return n.rest?`<span class="r${on?' on':''}" style="flex:${n.len}">쉼</span>`:`<span class="${on?'on':''}" style="flex:${n.len}"><b>${esc(noteNm(n))}</b><small>${fg(n.m)}${n.len>1?` · ${n.len}박`:''}</small></span>`}).join('')}</div>`}
+const chordsTxt=sb=>sb.bar.map(c=>esc(chordName(c))).join(' · ');
+const firstOf=sb=>sb.notes.find(n=>!n.rest);
+const dots=tr=>`<div class="beats" id="ytBeats">${'<i></i>'.repeat(tr.beats||4)}</div>`;
 
 let LASTK='';
-function paintLive(force){const root=$('#ytRoot');if(!root)return;const tr=trNow(),vt=vtime();const live=$('#ytLive');if(!live)return;
-  if(vt==null){if(force||LASTK!=='idle'){LASTK='idle';live.innerHTML=idleHTML(tr)}return}
+function paintLive(force){const root=$('#ytRoot');if(!root)return;const tr=trNow(),vt=vtime();const live=$('#ytLive');if(!live)return;const sh=sheetOf(tr);
+  if(vt==null||(!playing()&&posAt(tr,vt).abs<0)){if(force||LASTK!=='idle'){LASTK='idle';live.innerHTML=idleHTML(tr);markRow(-1)}return}
   const p=posAt(tr,vt),bs=barSec(tr);
-  if(p.abs<0){const beatsLeft=Math.ceil(-p.t/(bs/(tr.beats||4)));const k='pre'+beatsLeft;if(k!==LASTK){LASTK=k;const bi=barInfo(tr,0),c=bi.cur[0],f=firstNote(c,poolFor(bi.st));
-      live.innerHTML=`<div class="turn both">곧 1마디 · ${beatsLeft}박 남음</div><div class="sub">첫 코드 <b>${esc(chordName(c))}</b> <span class="mute">(영상 ${esc(c.sym)})</span>${bi.play&&bi.st.pool!=='none'?` · 첫 음 <b>${esc(hiLo(f.m,f.name))}</b> ${fg(f.m)}`:''}</div>`}
+  if(p.abs<0){const left=Math.ceil(-p.t/(bs/(tr.beats||4)));const k='pre'+left;
+    if(k!==LASTK||force){LASTK=k;const sb=sh[0];live.innerHTML=`<div class="jl-head"><span class="jl-state wait">곧 시작 · ${left}박</span><span class="jl-chord">${chordsTxt(sb)}</span><span class="jl-bar">1/${sh.length}</span></div>${notesHTML(sb,null,true)}<div class="jl-next">1마디부터 이대로 불어요</div>${dots(tr)}`;markRow(0)}
     paintBeats(-1);return}
   if(RUNLOG)RUNLOG.bars.add(p.abs);
-  const bi=barInfo(tr,p.abs),c=halfChord(bi.cur,p.frac),st=bi.st,pool=poolFor(st);
-  const nextAbs=p.abs+1,nb=barInfo(tr,nextAbs),nc=nb.cur[0];
-  const k=`${p.abs}:${c.sym}:${st.n}:${Y().duo}:${P().jam.duo.phr}`;
-  if(k!==LASTK||force){LASTK=k;
-    const f=firstNote(c,pool),gd=guide(bi.cur[bi.cur.length-1],nc,f.m);
-    const left=(()=>{let n=0;const pt=st.pat;for(let i=p.abs;n<64;i++){if((pt[((i%pt.length)+pt.length)%pt.length]===1)!==bi.play)break;n++}return n})();
-    const rest=Y().duo?'색소폰 차례':'쉬기 · 듣기';
-    const turn=st.pool==='none'?`<div class="turn both">듣기 · 코드 바뀌는 곳에 끄덕</div>`:bi.play?`<div class="turn me">불기 · ${left}마디${left===1?' (마지막)':''}</div>`:`<div class="turn app">${rest} · ${left}마디</div>`;
-    let body='';
-    if(st.pool==='none')body=`<div class="ychord">${esc(chordName(c))}</div><div class="sub">다음 ${esc(chordName(nc))}${nc.pc!==c.pc||nc.q!==c.q?' · 바뀜':' · 그대로'}</div>`;
-    else if(bi.play){
-      body=`<div class="ychord">${esc(chordName(c))} <small class="mute">영상 ${esc(c.sym)}</small></div>`+
-        (pool==='phr'?phrHTML(tr,p.abs):`<div class="yfirst">${p.beat<=1?'첫 음':'코드음'} <b>${esc(hiLo(f.m,f.name))}</b> <small>${esc(f.role)} · ${fg(f.m)}</small></div>${pool==='root'||pool==='third'?'':chipsHTML(c,f,false)}`)+
-        (gd&&(left===1||nc.pc!==c.pc)?`<div class="sub">끝 음 → 다음 <b>${esc(chordName(nc))}</b>: ${esc(gd.from.name)} → <b>${esc(gd.to.name)}</b> (${gd.to.role}${gd.d===0?', 그대로':gd.d<=2?`, ${gd.d===1?'반음':'온음'} 이동`:''})</div>`:'');
-    } else {
-      const nf=nb.play?firstNote(nc,pool):null;
-      body=`<div class="ychord dim">${esc(chordName(c))}</div><div class="sub">${nb.play?`다음 불기: <b>${esc(chordName(nc))}</b> 첫 음 <b>${esc(hiLo(nf.m,nf.name))}</b> ${fg(nf.m)}`:'들으면서 코드 바뀌는 곳 세기'}</div>`;
-    }
-    live.innerHTML=`${turn}<div class="sub">${bi.fi+1}/${bi.L}마디 · ${esc(st.n+'. '+st.name)}</div>${body}<div class="beats" id="ytBeats">${'<i></i>'.repeat(tr.beats||4)}</div>`;
-  }
-  paintBeats(p.beat);cue(tr,p,vt);
-}
-function poolFor(st){return st.pool}
+  const bi=barInfo(tr,p.abs),sb=bi.sb,nx=sh[(bi.si+1)%sh.length];
+  const k=`${p.abs}:${p.beat}`;
+  if(k!==LASTK||force){LASTK=k;const f=firstOf(nx);
+    const next=nx.play?`다음 마디 <b>${chordsTxt(nx)}</b> · ${nx.notes.filter(n=>!n.rest).map(n=>esc(noteNm(n))).join(' ')}`:`다음 마디 쉬기`;
+    live.innerHTML=`<div class="jl-head"><span class="jl-state ${sb.play?'play':'rest'}">${sb.play?'불기':'쉬기'}</span><span class="jl-chord">${chordsTxt(sb)}</span><span class="jl-bar">${bi.si+1}/${bi.S}</span></div>`+
+      (sb.play?notesHTML(sb,p.beat,true):`<div class="jl-rest">숨 쉬고 들어요${nx.play&&f?` · 다음 첫 음 <b>${esc(noteNm(f))}</b> <small>${fg(f.m)}</small>`:''}</div>`)+
+      `<div class="jl-next">${next}</div>${dots(tr)}`;
+    markRow(bi.si)}
+  paintBeats(p.beat);cue(tr,p,vt)}
+function markRow(si){document.querySelectorAll('#ytSheet .jrow').forEach(r=>r.classList.toggle('on',+r.dataset.si===si))}
 function paintBeats(b){const el=$('#ytBeats');if(!el)return;el.querySelectorAll('i').forEach((x,i)=>{x.classList.toggle('on',i===b);x.classList.toggle('acc',i===0)})}
 /* 첫 음 미리 듣기: 쉬는 마디 마지막 박에, 다음 불기 마디 첫 음을 작게 */
-function cue(tr,p,vt){if(!Y().cue||!ctx||!playing())return;const st=stNow();if(st.pool==='none'||st.pool==='phr')return;const bpb=tr.beats||4;if(p.beat!==bpb-1)return;
+function cue(tr,p,vt){if(!Y().cue||!ctx||!playing())return;const bpb=tr.beats||4;if(p.beat!==bpb-1)return;
   const key=p.abs+':'+tr.id;if(CUE.done.has(key))return;CUE.done.add(key);if(CUE.done.size>200)CUE.done=new Set([key]);
-  const bi=barInfo(tr,p.abs),nb=barInfo(tr,p.abs+1);if(!nb.play||(bi.play&&st.pat.length>1))return;
-  const c=nb.cur[0],f=firstNote(c,st.pool),bs=barSec(tr)/bpb,start=ctx.currentTime+0.02;
+  const bi=barInfo(tr,p.abs),nb=barInfo(tr,p.abs+1);if(bi.play||!nb.play)return;const f=firstOf(nb.sb);if(!f)return;
+  const bs=barSec(tr)/bpb,start=ctx.currentTime+0.02;
   try{const out=ctx.createGain();out.gain.value=0.6;out.connect(ctx.destination);tone(f.m,2,start,Math.min(0.5,bs*0.6),0.16,[out]);setTimeout(()=>out.disconnect(),2000)}catch(e){}}
-function idleHTML(tr){const B=bars(tr),c=B[0][0],st=stNow(),f=firstNote(c,st.pool);
-  return `<div class="turn both">${esc(st.n+'. '+st.name)}</div><div class="sub">${esc(st.how)}</div><div class="ychord">${esc(chordName(c))} <small class="mute">영상 ${esc(c.sym)}</small></div>${st.pool==='none'?'':`<div class="yfirst">첫 음 <b>${esc(hiLo(f.m,f.name))}</b> <small>${esc(f.role)} · ${fg(f.m)}</small></div>`}<div class="beats" id="ytBeats">${'<i></i>'.repeat(tr.beats||4)}</div>`}
-function paintBtns(){const b=$('#ytPlay');if(b){const on=playing();b.textContent=on?'■ 멈춤':'▶ 재생';b.style.background=on?'#1d1d1b':'';b.style.borderColor=on?'#1d1d1b':''}}
+function idleHTML(tr){const sb=sheetOf(tr)[0];
+  return `<div class="jl-head"><span class="jl-state wait">준비</span><span class="jl-chord">${chordsTxt(sb)}</span><span class="jl-bar">1/${sheetOf(tr).length}</span></div>${notesHTML(sb,null,true)}<div class="jl-next">▶ 재생하면 4박 세고 1마디부터 시작해요. 2마디 불고 2마디 쉬어요.</div>${dots(tr)}`}
+function paintBtns(){const b=$('#ytPlay');if(b){const on=playing();b.textContent=on?'■ 멈춤':'▶ 재생';b.classList.toggle('stop',on)}}
 
-/* ---------- 내 프레이즈 기록 (마이크): 분 음을 잡아 프레이즈마다 모양을 나누고, 덜 써 본 모양을 다음 도전으로 ---------- */
+/* ---------- 내 연주 기록 (마이크): 분 음을 잡아 쉼으로 끊고, 그 마디 악보 음과 몇 개 같은지 ---------- */
 const DIM={
-  start:{l:'시작 음',o:['근음','3음','5음','7음','음계 음']},
-  pos:{l:'들어가는 곳',o:['첫 박','쉬고 들어감','엇박']},
-  contour:{l:'모양',o:['올라감','내려감','산','골짜기','같은 음 반복','지그재그','긴 음 하나']},
-  rhythm:{l:'리듬',o:['긴 음','4분음표','8분음표','섞음']},
-  len:{l:'길이',o:['1~2음','3~4음','5~7음','8음 이상']},
-  rel:{l:'앞 프레이즈와',o:['새 모양','반복','옮김','리듬 같고 음 바꿈']},
+  start:{o:['근음','3음','5음','7음','음계 음']},
+  pos:{o:['첫 박','쉬고 들어감','엇박']},
+  contour:{o:['올라감','내려감','산','골짜기','같은 음 반복','지그재그','긴 음 하나']},
+  rhythm:{o:['긴 음','4분음표','8분음표','섞음']},
+  len:{o:['1~2음','3~4음','5~7음','8음 이상']},
+  rel:{o:['새 모양','반복','옮김','리듬 같고 음 바꿈']},
 };
-const TIP={'근음':'근음에서 시작','3음':'3음에서 시작','5음':'5음에서 시작','7음':'7음에서 시작','음계 음':'코드음 말고 음계 음에서 시작해 코드음으로 내려앉기',
-  '첫 박':'첫 박에 바로 들어가기','쉬고 들어감':'1박 쉬고 2박째에 들어가기','엇박':'박 사이(엇박, "그리고")에서 들어가기',
-  '올라감':'올라가는 모양','내려감':'위에서 내려오는 모양','산':'올라갔다 내려오기','골짜기':'내려갔다 올라오기','같은 음 반복':'한 음을 리듬만 바꿔 반복','지그재그':'위아래로 번갈아(지그재그)','긴 음 하나':'긴 음 하나로만 말하기',
-  '긴 음':'긴 음 위주로 천천히','4분음표':'한 박에 한 음씩','8분음표':'8분음표(따다 따다)로','섞음':'긴 음 + 짧은 음 섞기',
-  '1~2음':'딱 1~2음으로 짧게','3~4음':'3~4음짜리 한 마디','5~7음':'5~7음으로 조금 길게','8음 이상':'8음 이상 길게 이어 가기',
-  '새 모양':'처음 해 보는 모양','반복':'방금 프레이즈를 똑같이 한 번 더(반복)','옮김':'같은 모양을 한 칸 위·아래로 옮기기','리듬 같고 음 바꿈':'리듬은 그대로, 음만 바꾸기'};
-/* 단계별로 도전에 쓸 수 있는 칸 */
-const ALLOW={2:{pos:1,rhythm:['긴 음','4분음표']},3:{pos:1,rhythm:['긴 음','4분음표']},4:{start:['근음','3음','5음','7음'],pos:1,contour:['올라감','내려감','산','같은 음 반복'],len:['1~2음','3~4음'],rhythm:['긴 음','4분음표','섞음']}};
-function allowOpts(dim){const n=stNow().n;if(n<=1)return [];const a=ALLOW[n];if(!a)return DIM[dim].o;const v=a[dim];if(!v)return [];return v===1?DIM[dim].o:v}
 const MIC={on:false,noise:[],thr:0.012,pend:null,last:null,gap:0,notes:[],lastV:-1,res:null};
 const phList=()=>{const y=Y();y.ph=Array.isArray(y.ph)?y.ph:[];return y.ph};
-function counts(list){const c={};for(const k in DIM){c[k]={};for(const o of DIM[k].o)c[k][o]=0}for(const p of list)for(const k in DIM)if(p[k]!=null&&c[k][p[k]]!=null)c[k][p[k]]++;return c}
-function challenge(){const c=counts(phList().slice(-60));let best=null;let i=0;for(const k in DIM){for(const o of allowOpts(k)){if(k==='rel'&&o==='새 모양')continue;const v=c[k][o]+Math.random()*0.9;i++;if(best==null||v<best.v)best={k,o,v}}}
-  return best?{dim:best.k,opt:best.o,txt:TIP[best.o]||best.o}:null}
-let CH=null;
 function micPitch(){if(!micAn||!ctx)return null;const fr=detect();if(fr.f>130&&fr.f<1400&&fr.cl>0.82&&fr.rms>MIC.thr){const mf=69+12*Math.log2(fr.f/440)+2;return {m:Math.round(mf),rms:fr.rms}}return {m:null,rms:fr.rms}}
 function micFeed(tr,vt){if(!MIC.on||!micAn||BT.on)return;const p=micPitch();if(!p)return;const pos=posAt(tr,vt);if(pos.abs<0)return;const bi=barInfo(tr,pos.abs);
   MIC.noise.push(p.rms);if(MIC.noise.length>400)MIC.noise.shift();if(MIC.noise.length>40){const a=[...MIC.noise].sort((x,y)=>x-y);MIC.thr=Math.max(0.008,a[Math.floor(a.length*0.3)]*3)}
@@ -225,6 +197,9 @@ function micFeed(tr,vt){if(!MIC.on||!micAn||BT.on)return;const p=micPitch();if(!
   else{MIC.gap++;MIC.pend=null}
   if(MIC.notes.length&&t-MIC.lastV>Math.max(0.9*bsb,bi.play?0.9*bsb:0.35))phraseEnd(tr)}
 function roleOf(tr,m,t){const bs=barSec(tr),abs=Math.floor(t/bs),bi=barInfo(tr,abs),c=halfChord(bi.cur,(t-abs*bs)/bs),pc=((m%12)+12)%12;const x=ct(c).find(z=>z.pc===pc);if(x)return {r:x.deg===1?'근음':x.deg===3?'3음':x.deg===5?'5음':'7음',c,name:x.name};const s=sc(c).find(z=>z.pc===pc);return {r:s?'음계 음':'밖',c,name:s?s.name:spellPc((c.li+1)%7,pc)}}
+function lcs(a,b){const d=Array(b.length+1).fill(0);for(const x of a){let prev=0;for(let j=1;j<=b.length;j++){const tmp=d[j];d[j]=x===b[j-1]?prev+1:Math.max(d[j],d[j-1]);prev=tmp}}return d[b.length]}
+/* 이 프레이즈가 걸친 마디들의 악보 음 */
+function expectedFor(tr,t0,t1){const bs=barSec(tr),a=Math.floor(t0/bs),b=Math.floor(t1/bs);const out=[];for(let i=a;i<=b&&i<a+8;i++){const bi=barInfo(tr,i);if(bi.play)bi.sb.notes.forEach(n=>{if(!n.rest)out.push(n)})}return out}
 function phraseEnd(tr){const ns=MIC.notes;MIC.notes=[];MIC.last=null;MIC.pend=null;if(!ns.length)return;
   if(ns.length===1&&ns[0].end-ns[0].t<0.15)return; // 잡음
   const bs=barSec(tr),bpb=tr.beats||4,beat=bs/bpb;const ms=ns.map(n=>n.m),st=roleOf(tr,ms[0],ns[0].t);
@@ -238,125 +213,149 @@ function phraseEnd(tr){const ns=MIC.notes;MIC.notes=[];MIC.last=null;MIC.pend=nu
   const last=ns[ns.length-1],er=roleOf(tr,last.m,last.t);
   const prev=phList().slice(-1)[0];const sig=d.join(','),rq=ioi.map(x=>Math.round(x*2)/2).join(',');
   let rel='새 모양';if(prev&&prev.sig===sig&&d.length){rel=prev.m0===ms[0]?'반복':'옮김'}else if(prev&&prev.rq===rq&&ioi.length>=2)rel='리듬 같고 음 바꿈';
-  const rec={d:today(),t:Date.now(),tr:tr.id,st:stNow().n,names:ns.map(n=>roleOf(tr,n.m,n.t).name),m0:ms[0],sig,rq,start:st.r==='밖'?null:st.r,pos,contour,rhythm,len,rel,end:er.r};
+  const ex=expectedFor(tr,ns[0].t,last.end);const pcs=a=>a.map(m=>((m%12)+12)%12);const hit=ex.length?lcs(pcs(ms),pcs(ex.map(n=>n.m))):0;
+  const rec={d:today(),t:Date.now(),tr:tr.id,st:0,names:ns.map(n=>roleOf(tr,n.m,n.t).name),want:ex.map(n=>n.name),hit,of:ex.length,m0:ms[0],sig,rq,start:st.r==='밖'?null:st.r,pos,contour,rhythm,len,rel,end:er.r};
   const list=phList();list.push(rec);if(list.length>400)list.splice(0,list.length-400);
-  const hitCh=CH&&rec[CH.dim]===CH.opt;MIC.res={rec,hit:hitCh,was:CH};if(RUNLOG){RUNLOG.ph=(RUNLOG.ph||0)+1;RUNLOG.sigs=RUNLOG.sigs||new Set();RUNLOG.sigs.add(rec.contour+'|'+rec.rhythm+'|'+rec.start+'|'+rec.pos)}
-  CH=challenge();save();paintPh();const card=$('#ytPhCard');if(card)card.outerHTML=phCardHTML()}
-function phTags(p){return [p.start&&`${p.start} 시작`,p.pos,p.contour,p.rhythm,p.rel].filter(Boolean)}
-function paintPh(){const el=$('#ytPh');if(!el)return;if(!MIC.on||BT.on){el.innerHTML='';return}if(!CH)CH=challenge();const r=MIC.res;
-  el.innerHTML=`${r?`<div class="yres">방금: <b>${esc(r.rec.names.join(' '))}</b><br><span class="mute">${phTags(r.rec).map(esc).join(' · ')}${r.rec.end&&r.rec.end!=='밖'?` · 끝 ${esc(r.rec.end)}`:''}</span>${r.was?` ${r.hit?'<b class="good">도전 성공</b>':'<span class="mute">(도전과 다름)</span>'}`:''}</div>`:'<div class="yres mute">불기 마디에 불면 프레이즈마다 여기에 기록돼요.</div>'}
-  ${CH?`<div class="ych">다음 도전: <b>${esc(CH.txt)}</b></div>`:''}`}
-function phCardHTML(){const all=phList(),td=all.filter(p=>p.d===today()),c=counts(all.slice(-60)),shapes=new Set(all.slice(-60).map(p=>p.contour+'|'+p.rhythm+'|'+p.start+'|'+p.pos));
-  return `<div class="card" id="ytPhCard"><h2>내 프레이즈 기록 <span class="mute" style="font-weight:400">오늘 ${td.length}개 · 최근 60개 중 모양 ${shapes.size}가지</span></h2>
-  <div class="hint">마이크로 분 음을 잡아 프레이즈(쉼으로 나뉜 한 덩어리)마다 시작 음·들어가는 곳·모양·리듬·길이를 나눠요. 숫자가 0인 칸이 다음 도전으로 나와요. 유선 이어폰이면 반주 소리를 내 소리로 잘못 듣는 일이 줄어요.</div>
-  ${Object.keys(DIM).map(k=>`<div class="ydim"><span class="mute">${DIM[k].l}</span>${DIM[k].o.map(o=>`<span class="ytag ${c[k][o]?'':'zero'}">${esc(o)} <b>${c[k][o]}</b></span>`).join('')}</div>`).join('')}
-  ${all.length?`<div class="hint" style="margin-top:8px">최근</div>${all.slice(-6).reverse().map(p=>`<div class="yrow"><b>${esc(p.names.join(' '))}</b> <span class="mute">${phTags(p).map(esc).join(' · ')}</span></div>`).join('')}`:''}
-  ${all.length?`<div class="opts"><button class="chip" data-yphclr="1">기록 지우기</button></div>`:''}</div>`}
-function formulaHTML(){return `<details class="card"><summary><b>프레이즈 공식</b> <span class="mute">동기 → 반복 → 바꾸기 → 내려앉기</span></summary>
-  <ol class="ymapl">
-  <li><b>동기 하나</b>: 3~4음짜리 짧은 말. 첫 음은 코드음(3음이 제일 무난).</li>
-  <li><b>반복</b>: 똑같이 한 번 더. 듣는 사람이 "아, 이게 주제구나" 하고 알아들어요.</li>
-  <li><b>한 가지만 바꾸기</b>: 음 / 리듬 / 들어가는 곳 / 방향 / 길이 중 딱 하나. (리듬 같고 음 바꿈, 한 칸 옮김, 거꾸로, 끝 음만 바꿈)</li>
-  <li><b>내려앉기</b>: 끝 음은 코드음. 코드가 바뀌는 곳이면 다음 코드의 닿을 음(→)으로, 반음·온음 이동.</li>
-  <li><b>쉼도 프레이즈</b>: 분 만큼 쉬어요(2마디 불면 2마디 쉼). 쉬는 동안 다음 첫 음을 들어요.</li>
-  <li><b>질문과 대답</b>: 질문은 5음·7음처럼 열린 음에서 멈추고, 대답은 근음·3음으로 닫아요.</li></ol>
-  <div class="hint">예 (도7 두 마디): 미 솔 시♭ (쉼) | 미 솔 시♭ <b>라</b> → 반복하고 끝 음만 바꿈. 파7로 넘어가면 시♭ → 라(파7의 3음), 반음 이동.</div></details>`}
+  MIC.res={rec};if(RUNLOG){RUNLOG.ph=(RUNLOG.ph||0)+1;RUNLOG.sigs=RUNLOG.sigs||new Set();RUNLOG.sigs.add(rec.contour+'|'+rec.rhythm+'|'+rec.start+'|'+rec.pos)}
+  save();paintPh();const card=$('#ytPhCard');if(card){const open=card.open;card.outerHTML=phCardHTML();if(open)$('#ytPhCard').open=true}}
+const scoreTxt=p=>p.of?`악보 음 ${p.of}개 중 ${p.hit}개`:'쉬는 마디에서 불었어요';
+function paintPh(){const el=$('#ytPh');if(!el)return;const y=Y();if(!y.mic||BT.on){el.innerHTML='';return}const r=MIC.res;
+  el.innerHTML=!MIC.on?'<div class="jl-rec mute">기록 켬 · ▶ 재생하면 마이크가 켜져요</div>':r?`<div class="jl-rec">방금 분 음 <b>${esc(r.rec.names.join(' '))}</b><span class="${r.rec.of&&r.rec.hit===r.rec.of?'good':'mute'}"> · ${esc(scoreTxt(r.rec))}</span></div>`:'<div class="jl-rec mute">듣는 중 · 불기 마디에 불면 쉴 때마다 여기 나와요</div>'}
+function phCardHTML(){const all=phList(),td=all.filter(p=>p.d===today()),sc2=td.filter(p=>p.of);const pct=sc2.length?Math.round(100*sc2.reduce((a,p)=>a+p.hit,0)/sc2.reduce((a,p)=>a+p.of,0)):null;
+  return `<details class="card jcard" id="ytPhCard"><summary><b>내 연주 기록</b><span class="mute">오늘 ${td.length}개${pct!=null?` · 악보 음 ${pct}% 맞음`:''}</span><span class="jmore">⌄</span></summary>
+  <ol class="jhow"><li>위 <b>내 연주 기록</b> 버튼을 켜요(처음 한 번 마이크 허용).</li><li><b>▶ 재생</b>을 누르면 마이크가 같이 켜져요.</li><li>불기 마디에 불고 1박쯤 쉬면, 그 덩어리가 기록돼요: 분 음과 악보 음이 몇 개 같은지.</li></ol>
+  <div class="hint">블루투스 이어폰으로 들으면 마이크를 못 써요. 유선 이어폰이 제일 정확하고, 폰 스피커면 반주 소리를 내 소리로 잘못 듣기도 해요.</div>
+  ${all.length?all.slice(-6).reverse().map(p=>`<div class="jlog"><b>${esc(p.names.join(' '))}</b><span class="mute">${p.want?esc(scoreTxt(p)):''}</span></div>`).join('')+`<button class="ghost" data-yphclr="1">기록 지우기</button>`:''}</details>`}
 
 /* ---------- 화면 ---------- */
-function chartHTML(tr){const B=bars(tr),st=stNow();let prevM=67;
-  const cells=B.map((bar,i)=>{const nx=B[(i+1)%B.length][0];const f=firstNote(bar[0],st.pool==='root'?'root':'third',prevM);const gd=guide(bar[bar.length-1],nx,f.m);prevM=f.m;
-    return `<button class="ycell" data-ybar="${i}"><span class="mute">${i+1}</span><b>${bar.map(c=>esc(chordName(c))).join(' · ')}</b><span>첫 ${esc(f.name)}${gd&&(nx.pc!==bar[bar.length-1].pc||nx.q!==bar[bar.length-1].q)?` → ${esc(gd.to.name)}`:''}</span></button>`}).join('');
-  return `<div class="card"><h2>코드표 · 마디마다 첫 음</h2><div class="hint">트럼펫 음 이름. "첫"은 그 마디 첫 박에 넣기 좋은 음(3음), "→"는 코드가 바뀔 때 끝 음으로 닿을 음(다음 코드 3음·7음 중 가장 가까운 것). 칸을 누르면 그 코드음을 들려줘요.</div><div class="ygrid">${cells}</div></div>`}
-function ladderHTML(){const y=Y();return `<div class="card"><h2>잼 단계 <span class="mute" style="font-weight:400">지금 ${y.step} · 통과 ${Object.keys(y.pass).length}/10</span></h2>
-  ${ST.map(s=>`<div class="lvl ${s.n===y.step?'on':''} ${y.pass[s.n]&&s.n!==y.step?'done':''}"><span class="n">${s.n}</span><div class="t"><b>${esc(s.name)}</b><span class="mute">${esc(s.how)}</span><span class="mute" style="display:block">통과: ${esc(s.pass)}${y.pass[s.n]?` · ✓ ${esc(y.pass[s.n])}`:''}</span><span class="mute" style="display:block">반주: ${s.tr.map(id=>{const t=TR.find(x=>x.id===id);return t?`<a href="#" data-ytr="${id}">${esc(lab(t))}</a>`:''}).join(' · ')}</span></div><button class="chip" data-yst="${s.n}">${s.n===y.step?'지금':'이걸로'}</button></div>`).join('')}</div>`}
+function sheetHTML(tr){const sh=sheetOf(tr),L=bars(tr).length;
+  return `<div class="card jcard"><h2>따라 불기 악보<span class="mute">${sh.length}마디 · 2마디 불고 2마디 쉬기</span></h2>
+  <div class="hint">큰 글씨는 트럼펫 음, 작은 글씨는 운지. 질문(올라갔다 내려옴) → 코드가 바뀌면 같은 모양 그대로 옮기기 → 대답(내려와서 앉기).</div>
+  <div id="ytSheet">${sh.map(sb=>`<div class="jrow${sb.play?'':' rest'}" data-si="${sb.i}"><span class="jn-i">${sb.i+1}</span><span class="jn-c">${chordsTxt(sb)}${sb.tag?`<em>${sb.tag}</em>`:''}</span>${sb.play?notesHTML(sb,null,false):'<span class="jn-r">쉬기</span>'}</div>`).join('')}</div>
+  ${sh.length>L?`<div class="hint">반주는 ${L}마디 반복이라, 질문 한 번 + 대답 한 번으로 ${sh.length}마디씩 돌아요.</div>`:''}</div>`}
 const short=t=>t.replace(/\s*\(.*?\)\s*/g,' ').replace(/\s+·.*$/,'').trim();
 const lab=t=>t.s||short(t.ttl);
-function mapHTML(){return `<details class="card ymap"><summary><b>잼 학습 지도</b> <span class="mute">5구간 · 10단계</span></summary>
-  <div class="hint">하루 15분: 2분 듣기(1단계) → 10분 지금 단계 → 3분 한 단계 아래로 편하게 끝내기. 통과하면 다음 날 다음 단계, 하루 한 단계까지.</div>
-  <ol class="ymapl">${MAP.map(m=>`<li><b>${esc(m[0])}</b> <span class="mute">${m[1]}단계</span><br>${esc(m[2])}<br><span class="mute">반주: ${esc(m[3])}</span></li>`).join('')}</ol>
-  <div class="hint">화성악은 세 가지만: ① 코드음(근음·3음·5음·7음) ② 첫 음은 코드음(특히 3음) ③ 코드가 바뀌면 끝 음을 다음 코드의 가까운 코드음으로. 앱이 코드표마다 계산해 보여 줘요. 텐션·대리코드는 10단계 뒤에.</div></details>`}
-function trListHTML(){const y=Y(),cur=trNow();const groups={};for(const t of allTr())(groups[t.g]=groups[t.g]||[]).push(t);
-  return `<div class="card"><h2>반주 고르기 <span class="mute" style="font-weight:400">${allTr().length}개</span></h2>
-  ${Object.keys(G).filter(g=>groups[g]).map(g=>`<div class="ytg"><div class="mute" style="font-size:13px;margin-top:6px">${G[g]}</div><div class="opts">${groups[g].map(t=>`<button class="chip ${t.id===cur.id?'on':''}" data-ytr="${t.id}">${esc(lab(t))} <span class="mute">${Math.round(t.bpm)}</span></button>`).join('')}</div></div>`).join('')}
-  <div class="hint">${esc(cur.ttl)} · ${esc(cur.by||'')} · 템포 ${Math.round(cur.bpm)} · ${cur.form.length}마디 한 바퀴 · 트럼펫 키 ${esc(keyName(cur))} · ${cur.ok==='high'?'시작점·코드 들어서 확인함':cur.ok==='mid'?'시작점 확인, 코드 일부 추정':'직접 넣은 반주'}</div>
-  ${cur.note?`<div class="hint">${esc(cur.note)}</div>`:''}
-  <div class="opts"><a class="chip" href="https://www.youtube.com/watch?v=${esc(cur.vid)}" target="_blank" rel="noopener">유튜브에서 열기</a>${cur.g==='mine'?`<button class="chip" data-ydel="${cur.id}">이 반주 지우기</button>`:''}</div></div>`}
+function trListHTML(){const cur=trNow();const groups={};for(const t of allTr())(groups[t.g]=groups[t.g]||[]).push(t);
+  return `<details class="card jcard"><summary><b>반주 바꾸기</b><span class="mute">지금 ${esc(lab(cur))} · 템포 ${Math.round(cur.bpm)}</span><span class="jmore">⌄</span></summary>
+  ${Object.keys(G).filter(g=>groups[g]).map(g=>`<div class="jgrp"><span class="mute">${G[g]}</span><div class="opts">${groups[g].map(t=>`<button class="chip ${t.id===cur.id?'on':''}" data-ytr="${t.id}">${esc(lab(t))}</button>`).join('')}</div></div>`).join('')}
+  <div class="hint">${esc(cur.ttl)} · ${cur.form.length}마디 반복 · 트럼펫 키 ${esc(keyName(cur))}${cur.ok==='mid'?' · 코드 일부 추정':''}${cur.note?`<br>${esc(cur.note)}`:''}</div>
+  <div class="opts"><a class="chip" href="https://www.youtube.com/watch?v=${esc(cur.vid)}" target="_blank" rel="noopener">유튜브에서 열기</a>${cur.g==='mine'?`<button class="chip" data-ydel="${cur.id}">이 반주 지우기</button>`:''}</div>
+  ${addHTML()}</details>`}
 function keyName(tr){const t=tonicW(tr);return spellPc(t.li??0,t.pc)+(t.minor?' 마이너':'')}
-function addHTML(){return `<details class="card"><summary><b>내 반주 넣기</b> <span class="mute">유튜브 주소 + 코드</span></summary>
-  <div class="hint">영상 설명에 적힌 코드를 그대로(실음) 넣으면, 트럼펫 음으로 바꿔서 마디마다 첫 음을 찾아 줘요. 마디는 | 로 나누고, 한 마디에 코드 두 개면 공백으로.</div>
-  <input id="yaUrl" placeholder="유튜브 주소" style="width:100%;margin:4px 0">
-  <input id="yaTtl" placeholder="이름 (예: 느린 블루스 Eb)" style="width:100%;margin:4px 0">
-  <textarea id="yaForm" rows="3" placeholder="Bb7 | Eb7 | Bb7 | Bb7 | Eb7 | Eb7 | Bb7 | Bb7 | F7 | Eb7 | Bb7 | F7" style="width:100%;margin:4px 0"></textarea>
-  <div class="row"><input id="yaBpm" type="number" inputmode="decimal" placeholder="템포 (예: 70)" style="flex:1"><button class="pri" data-yadd="1">넣기</button></div>
-  <div class="hint">넣은 뒤 재생하고, 반주 1마디가 시작될 때 "지금 1마디"를 한 번 누르면 맞춰져요.</div></details>`}
-function shell(modeSeg){return `${modeSeg}<div id="ytRoot">
-  <div class="stage2"><div class="ytbox"><div id="ytPlayer"></div></div><div id="ytMsg" class="hint"></div><div id="ytLive"></div><div id="ytPh"></div>
-    <div class="row" style="margin-top:8px"><button class="pri" id="ytPlay" data-yplay="1" style="flex:1;padding:13px;font-size:16px;border-radius:14px">▶ 재생</button><button class="chip" data-yfrom="1">1마디 전부터</button></div>
-    <div class="opts"><button class="chip" data-ysync="1">지금 1마디</button><button class="chip" data-ynud="-1">화면이 늦어요</button><button class="chip" data-ynud="1">화면이 빨라요</button>
-      <button class="chip" data-ycue="1" id="ytCue"></button><button class="chip" data-yduo="1" id="ytDuo"></button><button class="chip" data-ymic="1" id="ytMic"></button><button class="chip btLbl ${BT.on?'on':''}" data-bt="1">${btLabel()}</button></div>
-    <div class="row" style="margin-top:4px"><button class="chip" data-ypass="1" id="ytPass" style="flex:1"></button></div><div class="hint" id="ytSyncTxt"></div></div>
+function addHTML(){return `<div class="jadd"><b>내 반주 넣기</b>
+  <div class="hint">영상 설명의 코드를 그대로(실음) 넣으면 트럼펫 음 악보로 바꿔 줘요. 마디는 | 로, 한 마디에 코드 두 개면 공백으로.</div>
+  <input id="yaUrl" placeholder="유튜브 주소"><input id="yaTtl" placeholder="이름 (예: 느린 블루스 Eb)">
+  <textarea id="yaForm" rows="3" placeholder="Bb7 | Eb7 | Bb7 | Bb7 | Eb7 | Eb7 | Bb7 | Bb7 | F7 | Eb7 | Bb7 | F7"></textarea>
+  <div class="row"><input id="yaBpm" type="number" inputmode="decimal" placeholder="템포 (예: 70)" style="flex:1"><button class="pri" data-yadd="1">넣기</button></div></div>`}
+function shell(){return `<div id="ytRoot">
+  <div class="stage2 jl"><div class="ytbox"><div id="ytPlayer"></div></div><div id="ytMsg" class="hint"></div><div id="ytLive"></div><div id="ytPh"></div>
+    <button class="pri jl-play" id="ytPlay" data-yplay="1">▶ 재생</button>
+    <div class="jl-row"><button class="chip" data-yfrom="1">처음부터</button><button class="chip" data-ymic="1" id="ytMic"></button></div>
+    <details class="jl-more"><summary>박이 화면과 안 맞으면 · 소리 설정 <span class="jmore">⌄</span></summary>
+      <div class="hint" id="ytSyncTxt"></div>
+      <div class="opts"><button class="chip" data-ysync="1">지금 1마디</button><button class="chip" data-ynud="-1">화면이 늦어요</button><button class="chip" data-ynud="1">화면이 빨라요</button></div>
+      <div class="opts"><button class="chip" data-ycue="1" id="ytCue"></button><button class="chip btLbl ${BT.on?'on':''}" data-bt="1">${btLabel()}</button></div></details></div>
   <div id="ytCards"></div></div>`}
-function cardsHTML(){const tr=trNow();return phCardHTML()+trListHTML()+ladderHTML()+chartHTML(tr)+formulaHTML()+mapHTML()+addHTML()}
-function paintOpts(){const y=Y(),tr=trNow();const ps=$('#ytPass');if(ps){const st=stNow();ps.textContent=y.pass[st.n]?`✓ ${st.n}단계 통과함 (${y.pass[st.n]}) · 다시 통과로 다음 단계`:`✓ ${st.n}단계 통과: ${st.pass} → 다음 단계`}const c=$('#ytCue');if(c){c.classList.toggle('on',y.cue);c.textContent=`첫 음 미리 듣기 ${y.cue?'켬':'끔'}`}const mc=$('#ytMic');if(mc){const on=Y().mic&&!BT.on;mc.classList.toggle('on',on);mc.textContent=BT.on?'프레이즈 기록: 블루투스 끄면 됨':on?(MIC.on?'프레이즈 기록 켬 (마이크)':'프레이즈 기록 켬 · 재생하면 시작'):'프레이즈 기록 끔'}paintPh();const d=$('#ytDuo');if(d){d.classList.toggle('on',y.duo);d.textContent=y.duo?'쉬는 마디 = 색소폰 차례':'혼자 연습'}
-  const s=$('#ytSyncTxt');if(s){const a=y.adj[tr.id]||0;s.textContent=`마디가 소리와 어긋나면: 반주 1마디가 시작될 때 "지금 1마디"를 한 번. 조금씩 밀리면 "화면이 늦어요/빨라요"(반 박씩).${a?` (지금 ${a>0?'+':''}${a.toFixed(2)}초 맞춤)`:''}${BT.on?' 블루투스라 화면을 0.2초 늦춰 보여 줘요.':''}`}}
+function cardsHTML(){const tr=trNow();return sheetHTML(tr)+phCardHTML()+trListHTML()}
+function paintCards(){const keep=[...document.querySelectorAll('#ytCards details')].map(d=>d.open);$('#ytCards').innerHTML=cardsHTML();document.querySelectorAll('#ytCards details').forEach((d,i)=>{if(keep[i])d.open=true});LASTK=''}
+function paintOpts(){const y=Y(),tr=trNow();const c=$('#ytCue');if(c){c.classList.toggle('on',y.cue);c.textContent=`첫 음 미리 듣기 ${y.cue?'켬':'끔'}`}
+  const mc=$('#ytMic');if(mc){const on=y.mic&&!BT.on;mc.classList.toggle('on',on);mc.textContent=BT.on?'내 연주 기록 · 블루투스 끄면 됨':on?'● 내 연주 기록 켬':'내 연주 기록 끔'}paintPh();
+  const s=$('#ytSyncTxt');if(s){const a=y.adj[tr.id]||0;s.textContent=`반주 1마디가 시작될 때 "지금 1마디"를 한 번 누르면 맞춰져요. 조금씩 밀리면 늦어요/빨라요(반 박씩).${a?` 지금 ${a>0?'+':''}${a.toFixed(2)}초 맞춤.`:''}${BT.on?' 블루투스라 화면을 0.2초 늦춰 보여 줘요.':''}`}}
 window.ytPause=function(){try{if(playing())YP.pauseVideo()}catch(e){}};
-window.renderJamYT=function(el,modeSeg){const pr=window.__pr;if(pr&&pr.JR)pr.jamStop();
-  if(!el.querySelector('#ytRoot')){el.innerHTML=shell(modeSeg);LASTK=''}
-  else{const seg=el.querySelector('.seg');if(seg){const t=document.createElement('div');t.innerHTML=modeSeg;seg.replaceWith(t.firstElementChild)}}
-  $('#ytCards').innerHTML=cardsHTML();paintOpts();makePlayer();paintLive(true);paintBtns()};
+window.renderJamYT=function(el){const pr=window.__pr;if(pr&&pr.JR)pr.jamStop();
+  if(!el.querySelector('#ytRoot')){el.innerHTML=shell();LASTK=''}
+  paintCards();paintOpts();makePlayer();paintLive(true);paintBtns()};
 
-function rerender(){const el=$('#paneJam');if(!el)return;const pr=window.__pr;if(pr&&pr.renderJam)pr.renderJam()}
 function selectTrack(id){const y=Y();if(y.tr===id)return;const prev=y.tr;y.tr=id;save();const tr=trNow();LASTK='';
   if(YP&&YREADY){try{YP.cueVideoById({videoId:tr.vid,startSeconds:Math.max(0,t0Of(tr)-barSec(tr)-1)})}catch(e){}}
-  $('#ytCards').innerHTML=cardsHTML();paintOpts();paintLive(true);toast(`반주: ${lab(tr)}`,()=>selectTrack(prev))}
-function previewChord(c){audioOn();setTimeout(()=>{if(!ctx)return;const out=ctx.createGain();out.connect(ctx.destination);let t=ctx.currentTime+0.05;const ts=ct(c);let near=62;
-  ts.forEach(x=>{const m=place(x.pc,near);near=m+2;tone(m,2,t,0.32,0.22,[out]);t+=0.36});setTimeout(()=>out.disconnect(),3000)},60)}
-document.addEventListener('click',e=>{const el=e.target.closest('#ytRoot [data-yplay],#ytRoot [data-yfrom],#ytRoot [data-ysync],#ytRoot [data-ynud],#ytRoot [data-ycue],#ytRoot [data-yduo],#ytRoot [data-ytr],#ytRoot [data-yst],#ytRoot [data-ybar],#ytRoot [data-yadd],#ytRoot [data-ydel],#ytRoot [data-ypass],#ytRoot [data-ymic],#ytRoot [data-yphclr]');if(!el)return;
+  paintCards();paintOpts();paintLive(true);toast(`반주: ${lab(tr)}`,()=>selectTrack(prev))}
+document.addEventListener('click',e=>{const el=e.target.closest('#ytRoot [data-yplay],#ytRoot [data-yfrom],#ytRoot [data-ysync],#ytRoot [data-ynud],#ytRoot [data-ycue],#ytRoot [data-ytr],#ytRoot [data-yadd],#ytRoot [data-ydel],#ytRoot [data-ymic],#ytRoot [data-yphclr]');if(!el)return;
   const d=el.dataset,y=Y(),tr=trNow();if(el.tagName==='A')e.preventDefault();
   if(d.yplay){audioOn();if(!YP||!YREADY){toast('영상 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.');makePlayer();return}if(playing())YP.pauseVideo();else{if((YP.getCurrentTime()||0)<1)YP.seekTo(Math.max(0,t0Of(tr)-barSec(tr)),true);YP.playVideo()}return}
-  if(d.yfrom){audioOn();if(!YP||!YREADY)return;const vt=vtime()||0,p=posAt(tr,vt),L=tr.form.length;const k=Math.max(0,Math.floor(p.abs/L))*L;YP.seekTo(Math.max(0,t0Of(tr)+k*barSec(tr)-barSec(tr)),true);YP.playVideo();CUE.done=new Set();return}
-  if(d.ysync){const vt=vtime();if(vt==null){toast('재생 중에 눌러 주세요.');return}const prev=y.adj[tr.id]||0;const bs=barSec(tr),L=tr.form.length,ref=vt-(BT.on?BTLAG:0);
-    // 누른 순간 = 폼 1마디 시작. 이미 맞던 바퀴 중 가장 가까운 것으로.
+  if(d.yfrom){audioOn();if(!YP||!YREADY)return;const vt=vtime()||0,p=posAt(tr,vt),S=sheetOf(tr).length;const k=Math.max(0,Math.floor(p.abs/S))*S;YP.seekTo(Math.max(0,t0Of(tr)+k*barSec(tr)-barSec(tr)),true);YP.playVideo();CUE.done=new Set();return}
+  if(d.ysync){const vt=vtime();if(vt==null){toast('재생 중에 눌러 주세요.');return}const prev=y.adj[tr.id]||0;const bs=barSec(tr),L=sheetOf(tr).length,ref=vt-(BT.on?BTLAG:0);
     const k=Math.round((ref-tr.t0-prev)/(bs*L));y.adj[tr.id]=ref-tr.t0-k*bs*L;
     save();LASTK='';paintOpts();toast('여기를 1마디로 맞췄어요',()=>{y.adj[tr.id]=prev;save();paintOpts()});return}
   if(d.ynud){const bs=barSec(tr)/(tr.beats||4);y.adj[tr.id]=(y.adj[tr.id]||0)+(+d.ynud)*bs/2;save();LASTK='';paintOpts();return}
-  if(d.ymic){if(BT.on){toast('블루투스 모드라 마이크를 안 써요. 블루투스를 끄고 유선 이어폰이나 폰 스피커로 해 주세요.');return}y.mic=!y.mic;save();if(y.mic)micStart();else{MIC.on=false;releaseMic(false)}paintOpts();return}
-  if(d.yphclr){const bak=phList().slice();y.ph=[];MIC.res=null;CH=null;save();$('#ytCards').innerHTML=cardsHTML();paintOpts();toast('프레이즈 기록을 지웠어요',()=>{y.ph=bak;save();$('#ytCards').innerHTML=cardsHTML();paintOpts()});return}
+  if(d.ymic){if(BT.on){toast('블루투스 모드라 마이크를 안 써요. 블루투스를 끄고 유선 이어폰이나 폰 스피커로 해 주세요.');return}y.mic=!y.mic;save();if(y.mic)micStart();else{MIC.on=false;releaseMic(false)}paintOpts();toast(y.mic?'기록 켬 · ▶ 재생하면 마이크가 켜져요':'기록 끔');return}
+  if(d.yphclr){const bak=phList().slice();y.ph=[];MIC.res=null;save();paintCards();paintOpts();toast('기록을 지웠어요',()=>{y.ph=bak;save();paintCards();paintOpts()});return}
   if(d.ycue){y.cue=!y.cue;save();paintOpts();return}
-  if(d.yduo){y.duo=!y.duo;save();paintOpts();LASTK='';paintLive(true);return}
   if(d.ytr){selectTrack(d.ytr);return}
-  if(d.yst){const prev=y.step;y.step=+d.yst;CH=null;y.max=Math.max(y.max||1,y.step);save();$('#ytCards').innerHTML=cardsHTML();paintOpts();LASTK='';paintLive(true);toast(`${y.step}단계: ${stNow().name}`,()=>{y.step=prev;save();$('#ytCards').innerHTML=cardsHTML();paintLive(true)});return}
-  if(d.ypass){const n=y.step,prev=y.step;y.pass[n]=today().slice(5).replace('-','/');if(n<ST.length)y.step=n+1;y.max=Math.max(y.max||1,y.step);save();$('#ytCards').innerHTML=cardsHTML();paintOpts();LASTK='';paintLive(true);
-    toast(n<ST.length?`${n}단계 통과! 다음: ${stNow().name}`:'10단계까지 통과!',()=>{delete y.pass[n];y.step=prev;save();$('#ytCards').innerHTML=cardsHTML();paintLive(true)});return}
-  if(d.ybar){const b=bars(tr)[+d.ybar];if(b)previewChord(b[0]);return}
   if(d.yadd){const url=($('#yaUrl').value||'').trim(),m=/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/.exec(url)||/^([\w-]{11})$/.exec(url);const bpm=parseFloat($('#yaBpm').value);
     const form=($('#yaForm').value||'').split('|').map(s=>s.trim()).filter(Boolean).map(s=>s.split(/\s+/).filter(Boolean).join('|'));
     if(!m){toast('유튜브 주소를 확인해 주세요.');return}if(!(bpm>20&&bpm<260)){toast('템포를 숫자로 넣어 주세요.');return}if(!form.length||form.some(b=>b.split('|').some(s=>!chord(s)))){toast('코드를 읽을 수 없어요. 예: Bb7 | Eb7 | F7');return}
     const id='c'+Date.now().toString(36);y.custom.push({id,vid:m[1],g:'mine',ttl:($('#yaTtl').value||'').trim()||'내 반주',by:'',bpm,t0:0,form,tonic:form[0].split('|')[0],ok:'user'});save();selectTrack(id);return}
-  if(d.ydel){const i=y.custom.findIndex(t=>t.id===d.ydel);if(i<0)return;const [x]=y.custom.splice(i,1);y.tr='chicken';save();$('#ytCards').innerHTML=cardsHTML();toast('지웠어요',()=>{y.custom.splice(i,0,x);y.tr=x.id;save();$('#ytCards').innerHTML=cardsHTML()});return}
+  if(d.ydel){const i=y.custom.findIndex(t=>t.id===d.ydel);if(i<0)return;const [x]=y.custom.splice(i,1);y.tr='cliffbb';save();paintCards();toast('지웠어요',()=>{y.custom.splice(i,0,x);y.tr=x.id;save();paintCards()});return}
 });
+
 /* 탭·곡 화면으로 가면 영상 멈춤 */
 const _rh=window.renderHome;window.renderHome=function(){_rh();if(S.tab!=='jam'||P().jam.mode!=='yt'){try{if(playing())YP.pauseVideo()}catch(e){}}};
 const _sp=window.showPage;window.showPage=function(p,c){if(p==='play'){try{if(playing())YP.pauseVideo()}catch(e){}}_sp(p,c)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)logRun()});
-/* 스타일 */
+/* 스타일 · 잼 화면 디자인 기준 (2026-12-29): 간격 4px 단위, 글자 12/14/16/20/28, 모서리 8/12/16, 색은 4가지 뜻만
+   초록 = 지금 불 것, 모래 = 쉬기, 회색 = 준비·지난 것, 진한 먹 = 멈춤 */
 const css=document.createElement('style');css.textContent=`
-.yres{text-align:center;font-size:15px;margin:6px 0 2px}.ych{text-align:center;font-size:15px;background:#fff6dc;border-radius:10px;padding:6px;margin:4px 0}.ych b{color:#8a5a00}
-.ydim{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:5px 0;font-size:13px}.ydim>.mute{min-width:64px}
-.ytag{border:1px solid var(--line);border-radius:10px;padding:2px 7px;background:#fff}.ytag.zero{background:#fff6dc;border-color:#f0d58a}.yrow{font-size:14px;margin:3px 0}
-.good{color:#16a34a}
-.ytbox{position:relative;width:100%;aspect-ratio:16/9;background:#111;border-radius:10px;overflow:hidden;margin-bottom:8px}
+#ytRoot{--s1:4px;--s2:8px;--s3:12px;--s4:16px;--r1:8px;--r2:12px;--r3:16px;--t1:12px;--t2:14px;--t3:16px;--t4:20px;--t5:28px;--play:var(--acc);--playBg:var(--acc2);--rest:#8a6a1f;--restBg:#f6efdf;--soft:#f3f2ee}
+#ytRoot .card{border-radius:var(--r3);padding:var(--s3) var(--s4);margin-bottom:var(--s3)}
+#ytRoot .card h2{display:flex;align-items:baseline;gap:var(--s2);font-size:var(--t3);margin:0 0 var(--s1)}
+#ytRoot .card h2 .mute,#ytRoot summary .mute{font-weight:400;font-size:var(--t1)}
+#ytRoot .hint{font-size:var(--t1);line-height:1.5;margin:var(--s1) 0 var(--s2)}
+#ytRoot details>summary{color:var(--ink);cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:var(--s2);min-height:28px}
+#ytRoot details>summary::-webkit-details-marker{display:none}
+#ytRoot details>summary b{font-size:var(--t3)}
+#ytRoot .jmore{margin-left:auto;color:var(--mute);transition:transform .15s}
+#ytRoot details[open]>summary .jmore{transform:rotate(180deg)}
+#ytRoot .chip{min-height:36px;padding:var(--s1) var(--s3);font-size:var(--t2)}
+#ytRoot .ghost{padding:var(--s2) 0;font-size:var(--t1);text-decoration:underline}
+/* 무대 */
+.jl{border:0;box-shadow:0 1px 0 var(--line),0 6px 20px rgba(0,0,0,.05);border-radius:var(--r3);padding:var(--s3)}
+.ytbox{position:relative;width:100%;aspect-ratio:16/9;background:#111;border-radius:var(--r2);overflow:hidden;margin-bottom:var(--s3)}
 .ytbox iframe,#ytPlayer{position:absolute;inset:0;width:100%;height:100%}
-.ychord{font-size:30px;font-weight:800;text-align:center;line-height:1.2;margin:4px 0}.ychord small{font-size:13px;font-weight:400}.ychord.dim{color:var(--mute)}
-.yfirst{text-align:center;font-size:20px;margin:2px 0}.yfirst b{font-size:28px;color:var(--acc)}.yfirst small{display:block;color:var(--mute);font-size:13px}
-.fnl{text-align:center;font-size:14px;margin:2px 0 6px}.fnl b{color:var(--acc);font-size:17px}.fnl small{color:var(--mute)}
-.ygrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.ycell{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:5px 6px;font-size:12px;min-width:0;text-align:left}
-.ycell b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.ycell span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.ymapl{padding-left:20px;margin:6px 0}.ymapl li{margin:6px 0;font-size:14px}
-details.card summary{cursor:pointer;list-style:none}details.card summary::-webkit-details-marker{display:none}
-#ytRoot input,#ytRoot textarea{border:1px solid var(--line);border-radius:10px;padding:9px;font-size:15px;font-family:inherit;box-sizing:border-box}
+.jl-head{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s2)}
+.jl-state{font-size:var(--t2);font-weight:700;border-radius:999px;padding:var(--s1) var(--s3);white-space:nowrap}
+.jl-state.play{background:var(--play);color:#fff}.jl-state.rest{background:var(--restBg);color:var(--rest)}.jl-state.wait{background:var(--soft);color:var(--mute)}
+.jl-chord{flex:1;font-size:var(--t4);font-weight:800;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jl-bar{font-size:var(--t2);color:var(--mute);font-variant-numeric:tabular-nums}
+.jl-rest{min-height:76px;display:flex;align-items:center;justify-content:center;gap:var(--s1);flex-wrap:wrap;background:var(--restBg);color:var(--rest);border-radius:var(--r2);font-size:var(--t3);padding:var(--s2)}
+.jl-rest b{font-size:var(--t4)}.jl-rest small{color:var(--rest);opacity:.8}
+.jl-next{font-size:var(--t2);color:var(--mute);text-align:center;margin-top:var(--s2);min-height:20px}.jl-next b{color:var(--ink)}
+.jl .beats{margin:var(--s2) 0 var(--s1)}
+.jl-play{width:100%;min-height:52px;font-size:var(--t3);border-radius:var(--r2);margin-top:var(--s2)}
+.jl-play.stop{background:var(--ink);border-color:var(--ink)}
+.jl-row{display:flex;gap:var(--s2);margin-top:var(--s2)}.jl-row .chip{flex:1}
+.jl-rec{text-align:center;font-size:var(--t2);background:var(--soft);border-radius:var(--r1);padding:var(--s2);margin-top:var(--s2)}
+.jl-more{margin-top:var(--s2);border-top:1px solid var(--line);padding-top:var(--s2)}
+.jl-more>summary{font-size:var(--t1);color:var(--mute)}
+.jl-more .opts{margin:var(--s2) 0}
+/* 음 블록: 칸 너비 = 박 길이 */
+.jn{display:flex;gap:var(--s1);flex:1;min-width:0}
+.jn span{min-width:0;border-radius:var(--r1);background:var(--soft);text-align:center;padding:var(--s1) 0;line-height:1.2}
+.jn span b{display:block;font-size:var(--t3);white-space:nowrap}
+.jn span small{display:block;font-size:11px;color:var(--mute);white-space:nowrap}
+.jn span.r{background:transparent;border:1px dashed var(--line);color:var(--mute);font-size:var(--t1);display:flex;align-items:center;justify-content:center}
+.jn.big span{padding:var(--s3) 0;border-radius:var(--r2);background:var(--playBg)}
+.jn.big span b{font-size:var(--t5)}.jn.big span small{font-size:var(--t1)}
+.jn.big span.on{background:var(--play);color:#fff}.jn.big span.on small{color:#e8f2ee}
+.jn.big span.r{background:transparent}.jn.big span.r.on{border-color:var(--play);color:var(--play)}
+/* 악보 줄 */
+.jrow{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s1);border-top:1px solid var(--line);border-radius:var(--r1)}
+.jrow:first-child{border-top:0}
+.jrow.on{background:var(--playBg);border-color:transparent}.jrow.on+.jrow{border-color:transparent}
+.jrow.rest.on{background:var(--restBg)}
+.jn-i{flex:0 0 22px;font-size:var(--t1);color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.jn-c{flex:0 0 64px;font-size:var(--t2);font-weight:700;line-height:1.25}
+.jn-c em{display:block;font-style:normal;font-weight:400;font-size:11px;color:var(--play)}
+.jn-r{flex:1;font-size:var(--t1);color:var(--mute)}
+.jrow.rest .jn-c{color:var(--mute);font-weight:400}
+/* 기록·반주 카드 */
+.jhow{padding-left:20px;margin:var(--s2) 0;font-size:var(--t2)}.jhow li{margin:var(--s1) 0}
+.jlog{display:flex;justify-content:space-between;gap:var(--s2);font-size:var(--t2);padding:var(--s1) 0;border-top:1px solid var(--line)}
+.jgrp{margin-top:var(--s2)}.jgrp>.mute{font-size:var(--t1)}.jgrp .opts{margin:var(--s1) 0 0}
+.jadd{border-top:1px solid var(--line);margin-top:var(--s3);padding-top:var(--s3)}
+#ytRoot input,#ytRoot textarea{display:block;width:100%;border:1px solid var(--line);border-radius:var(--r2);padding:10px;font-size:16px;font-family:inherit;margin:var(--s1) 0}
+#ytRoot .row input{display:inline-block;margin:0}
+.good{color:#16a34a}
 `;document.head.appendChild(css);
-window.__yt={MIC,phraseEnd,phList,challenge,TR,ST,chord,chordName,ct,firstNote,guide,bars,posAt,trNow,stNow,barInfo,get YP(){return YP},vtime};
+window.__yt={MIC,phraseEnd,phList,TR,chord,chordName,ct,firstNote,guide,bars,posAt,trNow,barInfo,sheetOf,get YP(){return YP},vtime};
 if(S.tab==='jam'&&P()&&P().jam.mode==='yt'){const pr=window.__pr;if(pr&&pr.renderJam)pr.renderJam()}
 })();
